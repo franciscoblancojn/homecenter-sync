@@ -160,4 +160,35 @@ jQuery(function ($) {
             });
         });
     }
+    // Tutorial: copia el paso a paso como texto plano para enviarlo al cliente.
+    $('#hcs-copy-tutorial').on('click', function (e) {
+        e.preventDefault();
+        var el = document.getElementById('hcs-tutorial-text');
+        var $msg = $('#hcs-copy-tutorial-message');
+        if (!el) {
+            return;
+        }
+        var text = (el.innerText || el.textContent || '').replace(/\n{3,}/g, '\n\n');
+        function done(ok) {
+            $msg.toggleClass('is-ok', ok).toggleClass('is-error', !ok)
+                .text(ok ? 'Tutorial copiado. Pégalo en un correo o mensaje.' : 'No se pudo copiar; selecciona el texto y cópialo a mano.');
+        }
+        function fallback() {
+            var $area = $('<textarea readonly style="position:absolute;left:-9999px;top:0"></textarea>').val(text).appendTo('body');
+            $area[0].select();
+            var ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (err) {
+                ok = false;
+            }
+            $area.remove();
+            done(ok);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else {
+            fallback();
+        }
+    });
 });

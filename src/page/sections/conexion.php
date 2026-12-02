@@ -15,7 +15,7 @@ $queue_count = HCS_QUEUE::count();
 
 <table class="form-table" role="presentation">
     <tr>
-        <th scope="row">Activar</th>
+        <th scope="row">Activar<?= HCS_tip("Actívalo cuando ya tengas las credenciales guardadas y la prueba de conexión salga bien. Si lo desactivas, no se envía nada a Homecenter (la cola queda en pausa).") ?></th>
         <td>
             <label>
                 <input type="checkbox" name="hcs[enabled]" value="1" <?= checked($config['enabled'], 1, false) ?>>
@@ -24,34 +24,34 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-endpoint">URL de la API</label></th>
+        <th scope="row"><label for="hcs-endpoint">URL de la API</label><?= HCS_tip("Normalmente no se cambia: https://sellercenter-api.falabella.com/\nSolo cámbiala si Falabella/Homecenter te indica otra URL (por ejemplo una de pruebas). Va sin parámetros (nada después de «?»).") ?></th>
         <td>
             <input type="url" id="hcs-endpoint" name="hcs[endpoint]" value="<?= esc_attr($config['endpoint']) ?>" class="regular-text" placeholder="https://sellercenter-api.falabella.com/">
             <p class="description">Configurable por si Seller Center cambia el endpoint. Debe ser la URL base (sin parámetros).</p>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-user-id">User ID</label></th>
+        <th scope="row"><label for="hcs-user-id">User ID</label><?= HCS_tip("Es el correo del usuario de Seller Center.\nSeller Center → Mi cuenta → Usuarios: copia el correo de la fila del usuario cuya API Key vas a usar (ambos deben ser de la misma fila).") ?></th>
         <td>
             <input type="text" id="hcs-user-id" name="hcs[user_id]" value="<?= esc_attr($config['user_id']) ?>" class="regular-text" autocomplete="off">
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-api-key">API Key</label></th>
+        <th scope="row"><label for="hcs-api-key">API Key</label><?= HCS_tip("Seller Center → Mi cuenta → Usuarios → columna «API Key» de la misma fila del User ID. Cópiala completa, sin espacios.\nEl usuario debe tener rol con acceso a la API (Seller API Access o Seller API Product Access).") ?></th>
         <td>
             <input type="password" id="hcs-api-key" name="hcs[api_key]" value="" class="regular-text" autocomplete="new-password" placeholder="<?= $config['api_key'] ? 'Guardada (deja en blanco para conservarla)' : 'API Key de Seller Center' ?>">
             <p class="description">Solo se usa para firmar las peticiones. Deja el campo vacío para conservar la clave guardada.</p>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-seller-id">Seller ID</label></th>
+        <th scope="row"><label for="hcs-seller-id">Seller ID</label><?= HCS_tip("Identificador de la tienda (vendedor) en Seller Center. Aparece en Mi cuenta (datos de la cuenta / tienda). Si no lo encuentras, pídelo al ejecutivo comercial o a soporte de Seller Center.") ?></th>
         <td>
             <input type="text" id="hcs-seller-id" name="hcs[seller_id]" value="<?= esc_attr($config['seller_id']) ?>" class="regular-text">
             <p class="description">Se usa en la cabecera User-Agent requerida por la API.</p>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-operator">Operador / país</label></th>
+        <th scope="row"><label for="hcs-operator">Operador / país</label><?= HCS_tip("País donde vendes en el marketplace: Colombia = faco, Chile = facl, Perú = fape. Debe coincidir con la cuenta de Seller Center.") ?></th>
         <td>
             <select id="hcs-operator" name="hcs[operator_code]">
                 <?php foreach (HCS_USE_DATA_CONFIG::OPERATORS as $code => $label) : ?>
@@ -61,13 +61,13 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-integration">Tipo de integración</label></th>
+        <th scope="row"><label for="hcs-integration">Tipo de integración</label><?= HCS_tip("Déjalo en PROPIA si la integración es tuya (este plugin). Si Falabella te asignó un nombre de integrador, escríbelo aquí. Se envía en la cabecera User-Agent.") ?></th>
         <td>
             <input type="text" id="hcs-integration" name="hcs[integration_type]" value="<?= esc_attr($config['integration_type']) ?>" class="regular-text">
         </td>
     </tr>
     <tr>
-        <th scope="row">Prueba y catálogo</th>
+        <th scope="row">Prueba y catálogo<?= HCS_tip("Guarda primero los cambios. «Probar conexión» valida User ID, API Key y Seller ID. «Actualizar marcas y categorías» descarga el catálogo de Homecenter para elegir categoría y marca en los productos.") ?></th>
         <td>
             <p>
                 <button type="button" class="button" id="hcs-test">Probar conexión</button>
@@ -91,7 +91,7 @@ $queue_count = HCS_QUEUE::count();
 <h2>Valores por defecto</h2>
 <table class="form-table" role="presentation">
     <tr>
-        <th scope="row"><label for="hcs-price-mode">Precios</label></th>
+        <th scope="row"><label for="hcs-price-mode">Precios</label><?= HCS_tip("Revisa en WooCommerce → Ajustes → Impuestos si tus precios se ingresan con o sin impuesto. Homecenter espera el precio final al público (con IVA).") ?></th>
         <td>
             <select id="hcs-price-mode" name="hcs[price_mode]">
                 <?php foreach (HCS_USE_DATA_CONFIG::PRICE_MODES as $mode => $label) : ?>
@@ -101,7 +101,7 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label></th>
+        <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label><?= HCS_tip("Primero pulsa «Actualizar marcas y categorías». Luego escribe aquí y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol). Se usa en los productos que no tengan una propia.") ?></th>
         <td>
             <input type="text" id="hcs-default-category" name="hcs[default_category]" value="<?= esc_attr($config['default_category']) ?>" class="regular-text" list="hcs-default-categories">
             <datalist id="hcs-default-categories">
@@ -113,7 +113,7 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-brand">Marca</label></th>
+        <th scope="row"><label for="hcs-default-brand">Marca</label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter (escribe y elige de la lista tras actualizar el catálogo). Si tu marca no aparece, solicita su creación en Seller Center.") ?></th>
         <td>
             <input type="text" id="hcs-default-brand" name="hcs[default_brand]" value="<?= esc_attr($config['default_brand']) ?>" class="regular-text" list="hcs-default-brands">
             <datalist id="hcs-default-brands">
@@ -124,19 +124,19 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-condition">Condición</label></th>
+        <th scope="row"><label for="hcs-default-condition">Condición</label><?= HCS_tip("Estado del producto que pide el marketplace. Normalmente «Nuevo».") ?></th>
         <td>
             <input type="text" id="hcs-default-condition" name="hcs[default_condition]" value="<?= esc_attr($config['default_condition']) ?>" class="regular-text">
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-tax">IVA %</label></th>
+        <th scope="row"><label for="hcs-default-tax">IVA %</label><?= HCS_tip("Porcentaje de impuesto por defecto. En Colombia la tarifa general es 19; usa 5 o 0 si tus productos tienen tarifa diferencial (lo confirma tu contador).") ?></th>
         <td>
             <input type="text" id="hcs-default-tax" name="hcs[default_tax]" value="<?= esc_attr($config['default_tax']) ?>" class="small-text">
         </td>
     </tr>
     <tr>
-        <th scope="row">Paquete (cm / kg)</th>
+        <th scope="row">Paquete (cm / kg)<?= HCS_tip("Medidas y peso del producto empacado. Solo se usan si el producto no tiene dimensiones/peso en WooCommerce (pestaña Envío del producto). Mide la caja real para no tener cobros de envío errados.") ?></th>
         <td>
             <label>Alto <input type="text" name="hcs[package_height]" value="<?= esc_attr($config['package_height']) ?>" class="small-text"></label>
             <label>Ancho <input type="text" name="hcs[package_width]" value="<?= esc_attr($config['package_width']) ?>" class="small-text"></label>
@@ -146,14 +146,14 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-fallback-stock">Stock por defecto</label></th>
+        <th scope="row"><label for="hcs-fallback-stock">Stock por defecto</label><?= HCS_tip("Cantidad que se envía cuando el producto no gestiona inventario en WooCommerce. Lo ideal es activar «Gestionar inventario» en cada producto para enviar el stock real.") ?></th>
         <td>
             <input type="number" min="0" step="1" id="hcs-fallback-stock" name="hcs[fallback_stock]" value="<?= esc_attr($config['fallback_stock']) ?>" class="small-text">
             <p class="description">Se usa si el producto no gestiona stock en WooCommerce.</p>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-sku-prefix">Prefijo SellerSku</label></th>
+        <th scope="row"><label for="hcs-sku-prefix">Prefijo SellerSku</label><?= HCS_tip("Texto corto que se antepone para generar el SellerSku de productos sin SKU en WooCommerce. El SellerSku es el código único del producto en Homecenter: no lo cambies después de publicar.") ?></th>
         <td>
             <input type="text" id="hcs-sku-prefix" name="hcs[sku_prefix]" value="<?= esc_attr($config['sku_prefix']) ?>" class="regular-text">
             <p class="description">Se usa para generar SellerSku cuando el producto no tiene SKU en WooCommerce.</p>
@@ -165,14 +165,14 @@ $queue_count = HCS_QUEUE::count();
 <h2>Sincronización</h2>
 <table class="form-table" role="presentation">
     <tr>
-        <th scope="row">Automática</th>
+        <th scope="row">Automática<?= HCS_tip("Encolar al guardar: cada vez que edites un producto habilitado se reenvía solo.\nEnviar imágenes: sube la imagen principal y la galería (JPG/PNG, máximo 8, idealmente 1000×1000 px o más).") ?></th>
         <td>
             <label><input type="checkbox" name="hcs[sync_on_save]" value="1" <?= checked($config['sync_on_save'], 1, false) ?>> Encolar al guardar productos habilitados</label><br>
             <label><input type="checkbox" name="hcs[sync_images]" value="1" <?= checked($config['sync_images'], 1, false) ?>> Enviar imágenes (JPG/PNG, máx. 8)</label>
         </td>
     </tr>
     <tr>
-        <th scope="row">Lotes y límite</th>
+        <th scope="row">Lotes y límite<?= HCS_tip("Tamaño de lote: productos por envío (200 va bien).\nIntervalo: segundos de espera entre envíos (feeds); Seller Center recomienda 120. No lo bajes o la API rechazará envíos.") ?></th>
         <td>
             <label>Tamaño de lote <input type="number" min="1" max="1000" name="hcs[batch_size]" value="<?= esc_attr($config['batch_size']) ?>" class="small-text"></label>
             <label>Intervalo mínimo entre feeds (s) <input type="number" min="0" max="3600" name="hcs[min_feed_interval]" value="<?= esc_attr($config['min_feed_interval']) ?>" class="small-text"></label>

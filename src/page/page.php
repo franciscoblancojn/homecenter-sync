@@ -10,6 +10,7 @@ $TAGS = [
     ['key' => 'productos', 'title' => 'Productos'],
     ['key' => 'feeds', 'title' => 'Feeds'],
     ['key' => 'registro', 'title' => 'Registro'],
+    ['key' => 'tutorial', 'title' => 'Tutorial'],
 ];
 $keys = wp_list_pluck($TAGS, 'key');
 $defaultTag = in_array($_GET['tab'] ?? '', $keys, true) ? $_GET['tab'] : $TAGS[0]['key']; // phpcs:ignore WordPress.Security.NonceVerification

@@ -87,7 +87,7 @@ class HCS_HOOK_METABOX
                 <label>
                     <input type="checkbox" name="hcs[enabled]" value="1" <?= checked($meta['enabled'], 1, false) ?>>
                     <strong>Publicar en Homecenter</strong>
-                </label>
+                </label><?= HCS_tip("Márcalo para que este producto se envíe a Homecenter al guardarlo (o desde la página Carga Homecenter).") ?>
             </p>
 
             <p class="hcs-state">
@@ -108,13 +108,13 @@ class HCS_HOOK_METABOX
             <?php endif; ?>
 
             <p>
-                <label for="hcs-seller-sku"><strong>SellerSku</strong></label>
+                <label for="hcs-seller-sku"><strong>SellerSku</strong></label><?= HCS_tip("Código único del producto en Homecenter. Déjalo vacío para usar el SKU de WooCommerce. No lo cambies después de publicar: Homecenter lo trataría como otro producto.") ?>
                 <input type="text" class="widefat" id="hcs-seller-sku" name="hcs[seller_sku]" value="<?= esc_attr($meta['seller_sku']) ?>" placeholder="<?= esc_attr($seller_sku) ?>">
                 <span class="hcs-muted">Vacío = SKU de WooCommerce (<?= esc_html($seller_sku) ?>).</span>
             </p>
 
             <p>
-                <label for="hcs-category"><strong>Categoría Homecenter</strong></label>
+                <label for="hcs-category"><strong>Categoría Homecenter</strong></label><?= HCS_tip("Escribe y elige de la lista (categorías hoja del catálogo descargado en Ajustes → Conexión). Vacío = categoría por defecto.") ?>
                 <input type="text" class="widefat" id="hcs-category" name="hcs[category]" value="<?= esc_attr($meta['category']) ?>" list="hcs-categories" placeholder="<?= esc_attr($config['default_category']) ?>">
                 <datalist id="hcs-categories">
                     <?php foreach ($categories as $category) : ?>
@@ -125,7 +125,7 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-brand"><strong>Marca</strong></label>
+                <label for="hcs-brand"><strong>Marca</strong></label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter. Vacío = marca por defecto.") ?>
                 <input type="text" class="widefat" id="hcs-brand" name="hcs[brand]" value="<?= esc_attr($meta['brand']) ?>" list="hcs-brands" placeholder="<?= esc_attr($config['default_brand']) ?>">
                 <datalist id="hcs-brands">
                     <?php foreach ($brands as $brand) : ?>
@@ -135,23 +135,23 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-gtin"><strong>EAN / UPC</strong></label>
+                <label for="hcs-gtin"><strong>EAN / UPC</strong></label><?= HCS_tip("Código de barras del empaque (8, 12 o 13 dígitos). Lo trae la etiqueta del producto o te lo da el fabricante/proveedor.") ?>
                 <input type="text" class="widefat" id="hcs-gtin" name="hcs[gtin]" value="<?= esc_attr($meta['gtin']) ?>" placeholder="Opcional; si está vacío se usa el SKU numérico">
             </p>
 
             <div class="hcs-grid">
                 <p>
-                    <label for="hcs-tax"><strong>IVA %</strong></label>
+                    <label for="hcs-tax"><strong>IVA %</strong></label><?= HCS_tip("Porcentaje de impuesto de este producto. Vacío = IVA por defecto de los ajustes.") ?>
                     <input type="text" class="widefat" id="hcs-tax" name="hcs[tax]" value="<?= esc_attr($meta['tax']) ?>" placeholder="<?= esc_attr($config['default_tax']) ?>">
                 </p>
                 <p>
-                    <label for="hcs-condition"><strong>Condición</strong></label>
+                    <label for="hcs-condition"><strong>Condición</strong></label><?= HCS_tip("Estado del producto. Normalmente «Nuevo». Vacío = valor por defecto.") ?>
                     <input type="text" class="widefat" id="hcs-condition" name="hcs[condition]" value="<?= esc_attr($meta['condition']) ?>" placeholder="<?= esc_attr($config['default_condition']) ?>">
                 </p>
             </div>
 
             <p>
-                <label for="hcs-status"><strong>Estado en Homecenter</strong></label>
+                <label for="hcs-status"><strong>Estado en Homecenter</strong></label><?= HCS_tip("Activo = visible para la venta. Inactivo = se mantiene en Homecenter pero oculto.") ?>
                 <select class="widefat" id="hcs-status" name="hcs[status]">
                     <option value="active" <?= selected($meta['status'], 'active', false) ?>>Activo</option>
                     <option value="inactive" <?= selected($meta['status'], 'inactive', false) ?>>Inactivo</option>
@@ -159,14 +159,14 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-attributes"><strong>Atributos de la categoría</strong></label>
+                <label for="hcs-attributes"><strong>Atributos de la categoría</strong></label><?= HCS_tip("Cada categoría de Homecenter exige atributos propios (material, color, garantía…). Revisa los obligatorios en Seller Center al crear un producto en esa categoría, o en el error del feed. Una línea por atributo: Nombre=Valor.") ?>
                 <textarea class="widefat" id="hcs-attributes" name="hcs[attributes]" rows="3" placeholder="Material=Madera&#10;Color=Blanco"><?= esc_textarea($meta['attributes']) ?></textarea>
                 <span class="hcs-muted">Una línea por atributo: <code>Nombre=Valor</code>. Consulta los obligatorios con GetCategoryAttributes.</span>
             </p>
 
             <?php if ($product->is_type('variable')) : ?>
                 <p>
-                    <label for="hcs-variation-map"><strong>Mapeo de variaciones</strong></label>
+                    <label for="hcs-variation-map"><strong>Mapeo de variaciones</strong></label><?= HCS_tip("Relaciona cada atributo de variación de WooCommerce con el nombre del atributo en Homecenter. Ejemplo: pa_color=Color. El nombre de WooCommerce lo ves en Productos → Atributos (slug).") ?>
                     <textarea class="widefat" id="hcs-variation-map" name="hcs[variation_map]" rows="3" placeholder="pa_color=Color&#10;pa_talla=Talla"><?= esc_textarea($meta['variation_map']) ?></textarea>
                     <span class="hcs-muted">Atributo de WooCommerce = nombre del atributo en Homecenter.</span>
                 </p>

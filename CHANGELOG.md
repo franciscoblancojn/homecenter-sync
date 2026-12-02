@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [Sin publicar]
+
+### ✨ Añadido
+- ❓ Tooltip de ayuda («?») en cada campo de la pestaña **Conexión** y de la caja **Homecenter** del producto: explica cómo conseguir el valor y qué poner.
+- 📘 Pestaña **Tutorial**: paso a paso para conseguir User ID, API Key, Seller ID y país en Seller Center, dónde va cada dato y un resumen para pedirlos; botón «Copiar tutorial» para enviarlo como texto.
+
 ## [1.0.1] - 2026-11-12
 
 ### ✨ Añadido
