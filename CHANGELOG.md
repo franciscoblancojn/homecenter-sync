@@ -4,7 +4,7 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
-## [Sin publicar]
+## [1.1.0] - 2026-12-02
 
 ### ✨ Añadido
 - ❓ Tooltip de ayuda («?») en cada campo de la pestaña **Conexión** y de la caja **Homecenter** del producto: explica cómo conseguir el valor y qué poner.
