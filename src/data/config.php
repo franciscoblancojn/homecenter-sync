@@ -38,6 +38,8 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
         'default_category' => '',
         'default_brand' => 'Genérico',
         'default_condition' => 'Nuevo',
+        // Valor de «Variation» para productos simples (Seller Center lo exige).
+        'default_variation' => 'Única',
         'default_tax' => '19',
         'package_height' => '10',
         'package_width' => '10',
@@ -126,6 +128,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             'default_category' => sanitize_text_field($input['default_category'] ?? ''),
             'default_brand' => sanitize_text_field($text('default_brand')),
             'default_condition' => sanitize_text_field($text('default_condition')),
+            'default_variation' => sanitize_text_field($text('default_variation')),
             'default_tax' => sanitize_text_field($text('default_tax')),
             'package_height' => (string) self::number($input['package_height'] ?? $d['package_height'], (float) $d['package_height']),
             'package_width' => (string) self::number($input['package_width'] ?? $d['package_width'], (float) $d['package_width']),

@@ -4,6 +4,19 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.1.3] - 2026-12-02
+
+### ✨ Añadido
+- 🏷️ Ajuste **Variación (productos simples)** (por defecto «Única»): se envía como `Variation` en productos sin variaciones.
+
+### 🔧 Cambiado
+- 🖼️ Las imágenes se envían cuando el feed del producto termina bien (antes se enviaban de inmediato y Seller Center respondía «SellerSku not found»).
+
+### 🐛 Corregido
+- ❗ Los productos simples fallaban con «Field 'Variation' cannot be empty».
+- 🔁 Un `ProductCreate` fallido ya no deja el producto como publicado: el reenvío vuelve a ser `ProductCreate` (antes era `ProductUpdate` y fallaba con «not found»).
+- 🖼️ Un feed de imágenes con error borra la huella de imágenes para que se reenvíen (antes no se reintentaban nunca).
+
 ## [1.1.2] - 2026-12-02
 
 ### ✨ Añadido

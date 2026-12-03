@@ -71,6 +71,30 @@ class HCS_QUEUE
         self::save($queue);
     }
 
+    /**
+     * Encola el envío de imágenes (solo productos con imágenes nuevas o modificadas:
+     * cada feed de imágenes cuenta para el límite de Seller Center).
+     *
+     * @return int Productos encolados.
+     */
+    public static function addImages($ids)
+    {
+        $queue = self::get();
+        $n = 0;
+        foreach ((array) $ids as $id) {
+            $id = (int) $id;
+            if ($id && HCS_PRODUCT::needsImages($id)) {
+                $queue['images'][$id] = true;
+                $n++;
+            }
+        }
+        if ($n) {
+            self::save($queue);
+        }
+
+        return $n;
+    }
+
     public static function count()
     {
         $queue = self::get();
@@ -255,17 +279,15 @@ class HCS_QUEUE
                     foreach ($batch['ids'] as $id) {
                         HCS_PRODUCT::patchHcs($id, [
                             'remote_status' => 'feed_pending',
-                            'remote_published' => 'deactivate' === $mode ? 1 : 1,
+                            // Un ProductCreate aún no confirma que el SKU exista en Seller Center.
+                            'remote_published' => 'create' === $mode ? 0 : 1,
                             'feed_id' => $feed_id,
                             'last_sync' => current_time('mysql'),
                             'last_error' => '',
                         ]);
                         unset($queue['products'][$id]);
-                        // Solo se reenvían imágenes nuevas o modificadas: cada
-                        // feed de imágenes cuenta para el límite de Seller Center.
-                        if ('deactivate' !== $mode && $config['sync_images'] && HCS_PRODUCT::needsImages($id)) {
-                            $queue['images'][$id] = true;
-                        }
+                        // Las imágenes se encolan cuando el feed del producto termina
+                        // bien (HCS_FEEDS::poll): antes Seller Center no conoce el SellerSku.
                     }
                     self::save($queue);
 

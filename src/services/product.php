@@ -451,6 +451,9 @@ class HCS_PRODUCT
             if ('' !== $variation_name) {
                 $xml .= self::xmlTag('Variation', $variation_name);
             }
+        } elseif ('' !== trim((string) $config['default_variation'])) {
+            // Seller Center exige «Variation» también en productos simples.
+            $xml .= self::xmlTag('Variation', $config['default_variation']);
         }
 
         $xml .= '<BusinessUnits><BusinessUnit>';

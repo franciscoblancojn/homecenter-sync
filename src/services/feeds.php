@@ -62,19 +62,36 @@ class HCS_FEEDS
                 $message = 'Homecenter no pudo procesar ' . $failed . ' registro(s).';
             }
 
-            foreach ($ids as $id) {
-                if ('image' === $mode) {
-                    break;
+            if ('image' === $mode) {
+                if ($has_failure) {
+                    // Sin huella: las imágenes se vuelven a enviar en la próxima sincronización.
+                    foreach ($ids as $id) {
+                        HCS_PRODUCT::patchHcs($id, [
+                            'images_hash' => '',
+                            'last_error' => 'Imágenes: ' . ($message ? $message : 'el feed terminó con error.'),
+                        ]);
+                    }
                 }
+                continue;
+            }
+
+            $published = [];
+            foreach ($ids as $id) {
                 if ('remove' === $mode) {
                     continue;
                 }
                 if ($has_failure) {
-                    HCS_PRODUCT::patchHcs($id, [
+                    $patch = [
                         'remote_status' => 'error',
                         'last_error' => $message ? $message : 'El feed terminó con error.',
                         'last_sync' => current_time('mysql'),
-                    ]);
+                    ];
+                    // Si el SKU no llegó a crearse en Seller Center, el próximo envío
+                    // debe ser ProductCreate y no ProductUpdate.
+                    if ('create' === $mode || false !== stripos($message, 'not found')) {
+                        $patch['remote_published'] = 0;
+                    }
+                    HCS_PRODUCT::patchHcs($id, $patch);
                     continue;
                 }
                 if ('deactivate' === $mode) {
@@ -92,6 +109,11 @@ class HCS_FEEDS
                     'last_error' => '',
                     'last_sync' => current_time('mysql'),
                 ]);
+                $published[] = (int) $id;
+            }
+            // El producto ya existe en Seller Center: ahora sí se pueden enviar sus imágenes.
+            if ($published && in_array($mode, ['create', 'update'], true) && !empty(HCS_PRODUCT::config()['sync_images'])) {
+                HCS_QUEUE::addImages($published);
             }
         }
 

@@ -73,6 +73,7 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
             <li><strong>Categoría Homecenter</strong>: escribe y elige de la lista (después del paso 7). Debe ser una categoría hoja (la última del árbol).</li>
             <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Las marcas de la cuenta se ven en Seller Center → ☰ → Mi cuenta → Mi perfil → pestaña <strong>Marcas</strong>; si falta una, solicítala allí o a soporte.</li>
             <li><strong>Condición</strong>: normalmente «Nuevo».</li>
+            <li><strong>Variación (productos simples)</strong>: valor que Falabella exige en el campo «Variation» para productos sin tallas ni colores. Por defecto «Única».</li>
             <li><strong>IVA %</strong>: tarifa del producto (en Colombia la general es 19; confirmar con el contador si hay productos con 5 o 0).</li>
             <li><strong>Paquete (cm / kg)</strong>: medidas y peso del producto empacado, solo para productos sin dimensiones en WooCommerce.</li>
             <li><strong>Stock por defecto</strong>: solo para productos que no gestionan inventario en WooCommerce.</li>

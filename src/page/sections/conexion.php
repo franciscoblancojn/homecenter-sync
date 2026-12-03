@@ -137,6 +137,13 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         </td>
     </tr>
     <tr>
+        <th scope="row"><label for="hcs-default-variation">Variación (productos simples)</label><?= HCS_tip("Seller Center exige el campo «Variation» en todos los productos. A los productos sin variaciones (simples) se les envía este valor, por ejemplo «Única». Los productos variables envían su propia variación (talla, color…).") ?></th>
+        <td>
+            <input type="text" id="hcs-default-variation" name="hcs[default_variation]" value="<?= esc_attr($config['default_variation']) ?>" class="regular-text">
+            <p class="description">Valor que se envía como «Variation» en los productos sin variaciones.</p>
+        </td>
+    </tr>
+    <tr>
         <th scope="row"><label for="hcs-default-tax">IVA %</label><?= HCS_tip("Porcentaje de impuesto por defecto. En Colombia la tarifa general es 19; usa 5 o 0 si tus productos tienen tarifa diferencial (lo confirma tu contador).") ?></th>
         <td>
             <input type="text" id="hcs-default-tax" name="hcs[default_tax]" value="<?= esc_attr($config['default_tax']) ?>" class="small-text">

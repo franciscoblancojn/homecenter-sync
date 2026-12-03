@@ -26,6 +26,7 @@
         <h3>2. Un producto = varios envíos</h3>
         <ul>
             <li>Falabella exige enviar el producto (<code>ProductCreate</code> / <code>ProductUpdate</code>) y sus <strong>imágenes en un envío aparte</strong> (<code>Image</code>). Por eso un solo producto genera 2 feeds.</li>
+            <li>Las imágenes solo se aceptan cuando el producto <strong>ya existe</strong> en Falabella: el plugin las envía después de que el feed del producto termina bien. Si el producto falla, sus imágenes esperan a que se corrija.</li>
             <li>Las variaciones (talla, color…) se envían como productos «hijos» del mismo grupo.</li>
         </ul>
 
@@ -56,6 +57,7 @@
             <li><strong>Imágenes</strong>: JPG o PNG, máximo 8 por producto, con URL pública. Falabella recomienda fondo blanco y buena resolución (1000 × 1000 px o más); las imágenes de baja calidad son motivo frecuente de rechazo.</li>
             <li><strong>Medidas y peso del paquete</strong>: obligatorios para calcular el envío.</li>
             <li><strong>Código de barras (EAN/UPC)</strong>: algunas categorías lo exigen.</li>
+            <li><strong>Variación</strong>: Falabella la exige en todos los productos. Los productos sin variaciones envían el valor de «Variación (productos simples)» de la pestaña Conexión (por ejemplo «Única»).</li>
         </ul>
 
         <h3>7. Credenciales</h3>
