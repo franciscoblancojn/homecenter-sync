@@ -10,6 +10,9 @@
  */
 class HCS_PRODUCT
 {
+    /** Largo mínimo que Seller Center acepta en «Variation». */
+    const MIN_VARIATION = 3;
+
     const TYPES = ['simple', 'variable'];
     const STATUSES = ['publish', 'private', 'draft', 'pending', 'future'];
     const PER_PAGE = [25, 50, 100];
@@ -300,6 +303,29 @@ class HCS_PRODUCT
         return $out;
     }
 
+    /**
+     * Nombre de la variación para «Variation». Seller Center pide al menos
+     * MIN_VARIATION caracteres: si el valor es corto (p. ej. la talla «28») se
+     * antepone el nombre del atributo («Talla 28»).
+     */
+    public static function variationName($product)
+    {
+        $name = trim(wp_strip_all_tags(wc_get_formatted_variation($product, true, false, false)));
+        if (self::length($name) >= self::MIN_VARIATION) {
+            return $name;
+        }
+        $labelled = trim(wp_strip_all_tags(wc_get_formatted_variation($product, true, true, false)));
+
+        return trim(str_replace(': ', ' ', $labelled));
+    }
+
+    private static function length($text)
+    {
+        $text = (string) $text;
+
+        return function_exists('mb_strlen') ? mb_strlen($text) : strlen($text);
+    }
+
     private static function brandOf($product, $meta)
     {
         if ('' !== $meta['brand']) {
@@ -317,6 +343,21 @@ class HCS_PRODUCT
         $config = self::config();
 
         return $config['default_brand'];
+    }
+
+    /**
+     * Precio de oferta con el descuento recortado al máximo configurado:
+     * si la oferta es más barata que precio × (1 − máximo), se usa ese tope.
+     * Con máximo 0 (o ≥ 100) la oferta se respeta tal cual.
+     */
+    public static function capDiscount($regular, $sale, $max_percent)
+    {
+        if ($max_percent <= 0 || $max_percent >= 100) {
+            return $sale;
+        }
+        $floor = round($regular * (1 - $max_percent / 100), 2);
+
+        return max($sale, $floor);
     }
 
     private static function price($value, $tax_percent, $mode)
@@ -372,6 +413,12 @@ class HCS_PRODUCT
         if ('' === trim((string) $brand)) {
             return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'Falta la marca (Brand).'];
         }
+        // Seller Center rechaza marcas que no estén en su base de datos.
+        $matched = HCS_CATALOG::brandMatch($brand);
+        if (null === $matched) {
+            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'La marca «' . $brand . '» no existe en Homecenter. Elige una marca del catálogo (caja Homecenter del producto o marca por defecto) o solicítala en Seller Center → Mi cuenta → Mi perfil → Marcas.'];
+        }
+        $brand = $matched;
 
         $tax = '' !== (string) $meta['tax'] ? $meta['tax'] : $config['default_tax'];
         $condition = '' !== (string) $meta['condition'] ? $meta['condition'] : $config['default_condition'];
@@ -397,7 +444,10 @@ class HCS_PRODUCT
         }
         $sale = (float) $product->get_sale_price('edit');
         $price = self::price($regular, $tax, $config['price_mode']);
-        $special = $sale > 0 && $sale < $regular ? self::price($sale, $tax, $config['price_mode']) : '';
+        $special = '';
+        if ($sale > 0 && $sale < $regular) {
+            $special = self::price(self::capDiscount($regular, $sale, (float) $config['max_discount']), $tax, $config['price_mode']);
+        }
         $from = '';
         $to = '';
         if ('' !== $special) {
@@ -445,15 +495,23 @@ class HCS_PRODUCT
                 if ($term && !is_wp_error($term)) {
                     $label = $term->name;
                 }
+                if (self::length(trim((string) $label)) < self::MIN_VARIATION) {
+                    return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'El atributo «' . $map[$slug] . '» = «' . $label . '» es muy corto: Homecenter pide al menos ' . self::MIN_VARIATION . ' caracteres. Quita «' . $slug . '» del mapeo de variaciones o usa un valor más largo.'];
+                }
                 $xml .= self::xmlTag($map[$slug], $label);
             }
-            $variation_name = wp_strip_all_tags(wc_get_formatted_variation($product, true, true, false));
-            if ('' !== $variation_name) {
-                $xml .= self::xmlTag('Variation', $variation_name);
+            $variation_name = self::variationName($product);
+            if (self::length($variation_name) < self::MIN_VARIATION) {
+                return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'La variación «' . $variation_name . '» es muy corta: Homecenter pide al menos ' . self::MIN_VARIATION . ' caracteres.'];
             }
-        } elseif ('' !== trim((string) $config['default_variation'])) {
+            $xml .= self::xmlTag('Variation', $variation_name);
+        } else {
             // Seller Center exige «Variation» también en productos simples.
-            $xml .= self::xmlTag('Variation', $config['default_variation']);
+            $variation_name = trim((string) $config['default_variation']);
+            if (self::length($variation_name) < self::MIN_VARIATION) {
+                return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'El valor de «Variación (productos simples)» de la pestaña Conexión debe tener al menos ' . self::MIN_VARIATION . ' caracteres.'];
+            }
+            $xml .= self::xmlTag('Variation', $variation_name);
         }
 
         $xml .= '<BusinessUnits><BusinessUnit>';

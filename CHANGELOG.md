@@ -4,6 +4,16 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.2.0] - 2026-12-03
+
+### ✨ Añadido
+- ✅ Validación antes de enviar: la **marca** debe existir en el catálogo de Homecenter (sin distinguir mayúsculas ni tildes; se envía con la grafía del catálogo) y **Variation** / atributos de variación deben tener al menos 3 caracteres. Los productos que no cumplan se marcan con el error y no gastan un feed.
+- ⚠️ Aviso en Conexión si la marca por defecto no está en el catálogo.
+- 💸 Ajuste **Descuento máximo %** (por defecto 15): el precio de oferta enviado nunca baja de precio normal − ese porcentaje. Si la oferta de WooCommerce es más profunda se envía el tope; si no, la oferta tal cual. 0 = sin tope.
+
+### 🔧 Cambiado
+- 🏷️ `Variation` se envía como el valor de la variación («Negro», «XL»…) y, si tiene menos de 3 caracteres, con el nombre del atributo delante («Talla 28»).
+
 ## [1.1.3] - 2026-12-02
 
 ### ✨ Añadido

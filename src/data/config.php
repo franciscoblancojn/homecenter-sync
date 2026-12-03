@@ -34,6 +34,9 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
         'integration_type' => 'PROPIA',
         // Cómo se envía el precio.
         'price_mode' => 'as-is',
+        // Descuento máximo (%) que se envía como precio de oferta: una oferta más
+        // profunda se recorta a precio × (1 − máximo). 0 = sin límite.
+        'max_discount' => '15',
         // Valores por defecto para los productos que no los definan.
         'default_category' => '',
         'default_brand' => 'Genérico',
@@ -125,6 +128,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             'operator_code' => $operator,
             'integration_type' => sanitize_text_field($text('integration_type')),
             'price_mode' => $price_mode,
+            'max_discount' => (string) min(99, max(0, self::number($input['max_discount'] ?? $d['max_discount'], (float) $d['max_discount']))),
             'default_category' => sanitize_text_field($input['default_category'] ?? ''),
             'default_brand' => sanitize_text_field($text('default_brand')),
             'default_condition' => sanitize_text_field($text('default_condition')),

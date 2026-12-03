@@ -108,6 +108,13 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         </td>
     </tr>
     <tr>
+        <th scope="row"><label for="hcs-max-discount">Descuento máximo %</label><?= HCS_tip("Tope de descuento del precio de oferta que se envía a Homecenter.\nSe calcula precio normal − este %: si la oferta de WooCommerce es más barata (descuento mayor), se envía el precio con el descuento máximo; si no, se envía la oferta tal cual.\nEjemplo con 15%: normal $100.000 y oferta $70.000 → se envía $85.000. Oferta $90.000 → se envía $90.000.\n0 = sin tope.") ?></th>
+        <td>
+            <input type="number" id="hcs-max-discount" name="hcs[max_discount]" value="<?= esc_attr($config['max_discount']) ?>" class="small-text" min="0" max="99" step="0.01"> %
+            <p class="description">El precio de oferta enviado nunca baja de precio normal − este porcentaje. Por defecto 15. Los productos sin oferta se envían sin precio de oferta.</p>
+        </td>
+    </tr>
+    <tr>
         <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label><?= HCS_tip("Primero pulsa «Actualizar marcas y categorías». Luego escribe aquí y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol). Se usa en los productos que no tengan una propia.") ?></th>
         <td>
             <input type="text" id="hcs-default-category" name="hcs[default_category]" value="<?= esc_attr($config['default_category']) ?>" class="regular-text" list="hcs-default-categories">
@@ -128,6 +135,9 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
                     <option value="<?= esc_attr($brand) ?>"></option>
                 <?php endforeach; ?>
             </datalist>
+            <?php if (null === HCS_CATALOG::brandMatch($config['default_brand'])) : ?>
+                <p class="hcs-error">La marca «<?= esc_html($config['default_brand']) ?>» no está en el catálogo de Homecenter: los productos que la usen no se enviarán. Elige una de la lista.</p>
+            <?php endif; ?>
         </td>
     </tr>
     <tr>

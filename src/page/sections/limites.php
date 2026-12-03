@@ -46,7 +46,7 @@
         <ul>
             <li>Las <strong>categorías las define Falabella</strong>: no se pueden crear desde la tienda ni por la API. Cada producto debe ir en una categoría <strong>hoja</strong> (la última del árbol) del catálogo que descarga el plugin.</li>
             <li>Solo se pueden usar las categorías <strong>habilitadas para tu cuenta</strong>. Si un tipo de producto no tiene categoría en la lista, hay que pedir a Falabella que la habilite; ponerlo en una categoría que no corresponde suele terminar en rechazo.</li>
-            <li>La <strong>marca</strong> debe existir en el catálogo de Falabella y estar asociada a tu cuenta (Seller Center → Mi cuenta → Mi perfil → pestaña Marcas). Las marcas nuevas se solicitan allí.</li>
+            <li>La <strong>marca</strong> debe existir en el catálogo de Falabella y estar asociada a tu cuenta (Seller Center → Mi cuenta → Mi perfil → pestaña Marcas). Las marcas nuevas se solicitan allí. El plugin no envía productos cuya marca no esté en el catálogo descargado y lo indica en la tabla de productos.</li>
             <li>Cada categoría exige <strong>atributos obligatorios</strong> propios (material, color, garantía…). Si faltan, el feed termina en <em>Error</em> indicando cuál falta.</li>
         </ul>
 
@@ -54,10 +54,11 @@
         <ul>
             <li><strong>SellerSku</strong>: código único por producto. Una vez publicado <strong>no debe cambiarse</strong>: Falabella lo trataría como otro producto.</li>
             <li><strong>Precio</strong> final al público (con IVA) y <strong>stock</strong> disponible. Sin stock el producto no se muestra para la venta.</li>
+            <li><strong>Descuento</strong>: Homecenter puede dejar como no vendible un producto con un descuento muy alto. El plugin recorta la oferta al <strong>descuento máximo</strong> de los ajustes (15% por defecto).</li>
             <li><strong>Imágenes</strong>: JPG o PNG, máximo 8 por producto, con URL pública. Falabella recomienda fondo blanco y buena resolución (1000 × 1000 px o más); las imágenes de baja calidad son motivo frecuente de rechazo.</li>
             <li><strong>Medidas y peso del paquete</strong>: obligatorios para calcular el envío.</li>
             <li><strong>Código de barras (EAN/UPC)</strong>: algunas categorías lo exigen.</li>
-            <li><strong>Variación</strong>: Falabella la exige en todos los productos. Los productos sin variaciones envían el valor de «Variación (productos simples)» de la pestaña Conexión (por ejemplo «Única»).</li>
+            <li><strong>Variación</strong>: Falabella la exige en todos los productos y con <strong>al menos 3 caracteres</strong> (lo mismo para los atributos de variación como la talla: «28» no sirve; el plugin envía «Talla 28» en la variación y avisa si un atributo mapeado es más corto). Los productos sin variaciones envían el valor de «Variación (productos simples)» de la pestaña Conexión (por ejemplo «Única»).</li>
         </ul>
 
         <h3>7. Credenciales</h3>

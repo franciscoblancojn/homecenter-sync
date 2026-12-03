@@ -87,6 +87,38 @@ class HCS_CATALOG
     }
 
     /**
+     * Marca tal como está en el catálogo de Seller Center (sin distinguir
+     * mayúsculas ni tildes). Devuelve null si el catálogo está descargado y la
+     * marca no existe; si el catálogo está vacío no se puede validar y se
+     * devuelve el nombre tal cual.
+     *
+     * @return string|null
+     */
+    public static function brandMatch($name)
+    {
+        $name = trim((string) $name);
+        $brands = self::brands();
+        if (!$brands || '' === $name) {
+            return $name;
+        }
+        $key = self::normalize($name);
+        foreach ($brands as $brand) {
+            if (self::normalize($brand) === $key) {
+                return (string) $brand;
+            }
+        }
+
+        return null;
+    }
+
+    private static function normalize($text)
+    {
+        $text = remove_accents(trim((string) $text));
+
+        return function_exists('mb_strtolower') ? mb_strtolower($text) : strtolower($text);
+    }
+
+    /**
      * @return array<int, array{id:string,name:string,path:string}>
      */
     public static function categories()
