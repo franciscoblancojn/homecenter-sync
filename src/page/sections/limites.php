@@ -1,0 +1,69 @@
+<?php
+
+/**
+ * Pestaña «Límites de Homecenter»: reglas que impone Seller Center (Falabella)
+ * y que explican tiempos y rechazos. No son decisiones del plugin.
+ */
+
+?>
+<div class="hcs-tutorial">
+    <p class="description">Reglas que impone <strong>Seller Center (Falabella/Homecenter)</strong> a cualquier integración. Explican por qué un producto tarda en aparecer o es rechazado. Usa «Copiar» para compartirlas.</p>
+    <p>
+        <button type="button" class="button button-primary hcs-copy-btn" data-target="hcs-limites-text">Copiar límites</button>
+        <span class="hcs-inline-message hcs-copy-message"></span>
+    </p>
+
+    <div class="hcs-tutorial-text" id="hcs-limites-text">
+        <h2>Límites de Homecenter (Seller Center Falabella)</h2>
+
+        <h3>1. Nada se publica al instante</h3>
+        <ul>
+            <li>Cada envío crea un <strong>feed</strong> que Falabella procesa en su propia cola: <em>Queued</em> (en cola) → <em>Processing</em> → <em>Finished</em> (terminado) o <em>Error</em>. Puede tardar desde minutos hasta varias horas, según la carga de Falabella.</li>
+            <li>Mientras el feed esté en <em>Queued</em> o <em>Processing</em> no hay nada que corregir: solo esperar.</li>
+            <li>El plugin consulta el estado de los feeds automáticamente cada hora. Para verlo antes, usa <strong>Feeds → «Consultar feeds pendientes»</strong>.</li>
+        </ul>
+
+        <h3>2. Un producto = varios envíos</h3>
+        <ul>
+            <li>Falabella exige enviar el producto (<code>ProductCreate</code> / <code>ProductUpdate</code>) y sus <strong>imágenes en un envío aparte</strong> (<code>Image</code>). Por eso un solo producto genera 2 feeds.</li>
+            <li>Las variaciones (talla, color…) se envían como productos «hijos» del mismo grupo.</li>
+        </ul>
+
+        <h3>3. Espera obligatoria entre envíos</h3>
+        <ul>
+            <li>Seller Center limita la frecuencia: hay que esperar unos <strong>2 minutos entre un envío y otro</strong>. Si se envía antes, la API lo rechaza.</li>
+            <li>Por eso los productos se envían por <strong>cola y por lotes</strong> (cada 5 minutos) y no uno a uno al instante. Enviar muchos productos juntos en un lote es más rápido que enviarlos por separado.</li>
+        </ul>
+
+        <h3>4. Revisión de calidad de Falabella</h3>
+        <ul>
+            <li>Aunque el feed termine bien (<em>Finished</em>), el producto pasa por el <strong>control de calidad</strong> de Falabella antes de verse en la tienda. Puede tardar horas o días hábiles.</li>
+            <li>El estado de esa revisión se ve en Seller Center → <strong>☰ → Productos</strong>. Si lo rechazan, allí aparece el motivo.</li>
+        </ul>
+
+        <h3>5. Categorías y marcas: solo las de Falabella</h3>
+        <ul>
+            <li>Las <strong>categorías las define Falabella</strong>: no se pueden crear desde la tienda ni por la API. Cada producto debe ir en una categoría <strong>hoja</strong> (la última del árbol) del catálogo que descarga el plugin.</li>
+            <li>Solo se pueden usar las categorías <strong>habilitadas para tu cuenta</strong>. Si un tipo de producto no tiene categoría en la lista, hay que pedir a Falabella que la habilite; ponerlo en una categoría que no corresponde suele terminar en rechazo.</li>
+            <li>La <strong>marca</strong> debe existir en el catálogo de Falabella y estar asociada a tu cuenta (Seller Center → Mi cuenta → Mi perfil → pestaña Marcas). Las marcas nuevas se solicitan allí.</li>
+            <li>Cada categoría exige <strong>atributos obligatorios</strong> propios (material, color, garantía…). Si faltan, el feed termina en <em>Error</em> indicando cuál falta.</li>
+        </ul>
+
+        <h3>6. Datos que Falabella exige</h3>
+        <ul>
+            <li><strong>SellerSku</strong>: código único por producto. Una vez publicado <strong>no debe cambiarse</strong>: Falabella lo trataría como otro producto.</li>
+            <li><strong>Precio</strong> final al público (con IVA) y <strong>stock</strong> disponible. Sin stock el producto no se muestra para la venta.</li>
+            <li><strong>Imágenes</strong>: JPG o PNG, máximo 8 por producto, con URL pública. Falabella recomienda fondo blanco y buena resolución (1000 × 1000 px o más); las imágenes de baja calidad son motivo frecuente de rechazo.</li>
+            <li><strong>Medidas y peso del paquete</strong>: obligatorios para calcular el envío.</li>
+            <li><strong>Código de barras (EAN/UPC)</strong>: algunas categorías lo exigen.</li>
+        </ul>
+
+        <h3>7. Credenciales</h3>
+        <ul>
+            <li>La <strong>Clave API</strong> pertenece a un usuario de Seller Center. Si ese usuario se elimina, cambia de rol o se regenera su clave, la conexión deja de funcionar hasta actualizarla en la pestaña Conexión.</li>
+        </ul>
+
+        <h3>Resumen</h3>
+        <p>Enviar a Homecenter es: <strong>cola del plugin → feed en Falabella → revisión de calidad → publicado</strong>. Los tiempos de las tres últimas etapas los controla Falabella.</p>
+    </div>
+</div>

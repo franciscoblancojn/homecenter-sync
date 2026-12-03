@@ -11,8 +11,8 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
 <div class="hcs-tutorial">
     <p class="description">Guía para conseguir los datos de la pestaña <strong>Conexión</strong>. Usa «Copiar tutorial» y envíala a la persona que administra la cuenta de Seller Center.</p>
     <p>
-        <button type="button" class="button button-primary" id="hcs-copy-tutorial">Copiar tutorial</button>
-        <span id="hcs-copy-tutorial-message" class="hcs-inline-message"></span>
+        <button type="button" class="button button-primary hcs-copy-btn" data-target="hcs-tutorial-text">Copiar tutorial</button>
+        <span class="hcs-inline-message hcs-copy-message"></span>
     </p>
 
     <div class="hcs-tutorial-text" id="hcs-tutorial-text">

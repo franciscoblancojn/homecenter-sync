@@ -160,18 +160,18 @@ jQuery(function ($) {
             });
         });
     }
-    // Tutorial: copia el paso a paso como texto plano para enviarlo al cliente.
-    $('#hcs-copy-tutorial').on('click', function (e) {
+    // Tutorial / Límites: copia el texto de data-target como texto plano.
+    $(document).on('click', '.hcs-copy-btn', function (e) {
         e.preventDefault();
-        var el = document.getElementById('hcs-tutorial-text');
-        var $msg = $('#hcs-copy-tutorial-message');
+        var el = document.getElementById($(this).data('target'));
+        var $msg = $(this).siblings('.hcs-copy-message');
         if (!el) {
             return;
         }
         var text = (el.innerText || el.textContent || '').replace(/\n{3,}/g, '\n\n');
         function done(ok) {
             $msg.toggleClass('is-ok', ok).toggleClass('is-error', !ok)
-                .text(ok ? 'Tutorial copiado. Pégalo en un correo o mensaje.' : 'No se pudo copiar; selecciona el texto y cópialo a mano.');
+                .text(ok ? 'Copiado. Pégalo en un correo o mensaje.' : 'No se pudo copiar; selecciona el texto y cópialo a mano.');
         }
         function fallback() {
             var $area = $('<textarea readonly style="position:absolute;left:-9999px;top:0"></textarea>').val(text).appendTo('body');

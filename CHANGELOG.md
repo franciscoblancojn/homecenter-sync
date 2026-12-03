@@ -4,6 +4,14 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.1.2] - 2026-12-02
+
+### ✨ Añadido
+- ⚠️ Pestaña **Límites de Homecenter**: reglas que impone Seller Center (feeds asíncronos, imágenes en envío aparte, espera entre envíos, revisión de calidad, categorías y marcas solo de Falabella, datos obligatorios) con botón «Copiar límites».
+
+### 🔧 Cambiado
+- 📋 El botón de copiar es común para Tutorial y Límites (`.hcs-copy-btn` con `data-target`).
+
 ## [1.1.1] - 2026-12-02
 
 ### ✨ Añadido

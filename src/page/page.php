@@ -10,6 +10,7 @@ $TAGS = [
     ['key' => 'productos', 'title' => 'Productos'],
     ['key' => 'feeds', 'title' => 'Feeds'],
     ['key' => 'registro', 'title' => 'Registro'],
+    ['key' => 'limites', 'title' => 'Límites de Homecenter'],
     ['key' => 'tutorial', 'title' => 'Tutorial'],
 ];
 $keys = wp_list_pluck($TAGS, 'key');
