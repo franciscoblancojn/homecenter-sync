@@ -31,20 +31,27 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-user-id">User ID</label><?= HCS_tip("Es el correo del usuario de Seller Center.\nSeller Center → Mi cuenta → Usuarios: copia el correo de la fila del usuario cuya API Key vas a usar (ambos deben ser de la misma fila).") ?></th>
+        <th scope="row"><label for="hcs-user-id">User ID</label><?= HCS_tip("Es el correo del usuario de Seller Center.
+Seller Center → menú ☰ (izquierda) → Mi cuenta → Usuarios (Gestión de usuarios): copia la columna «Correo electrónico» del usuario cuya Clave API vas a usar (misma fila).") ?></th>
         <td>
             <input type="text" id="hcs-user-id" name="hcs[user_id]" value="<?= esc_attr($config['user_id']) ?>" class="regular-text" autocomplete="off">
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-api-key">API Key</label><?= HCS_tip("Seller Center → Mi cuenta → Usuarios → columna «API Key» de la misma fila del User ID. Cópiala completa, sin espacios.\nEl usuario debe tener rol con acceso a la API (Seller API Access o Seller API Product Access).") ?></th>
+        <th scope="row"><label for="hcs-api-key">API Key</label><?= HCS_tip("Seller Center → menú ☰ → Mi cuenta → Usuarios → en la misma fila del User ID, clic en el ícono de copiar de la columna «Clave API». Pégala completa, sin espacios.
+El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         <td>
             <input type="password" id="hcs-api-key" name="hcs[api_key]" value="" class="regular-text" autocomplete="new-password" placeholder="<?= $config['api_key'] ? 'Guardada (deja en blanco para conservarla)' : 'API Key de Seller Center' ?>">
+            <?php if ('' !== (string) $config['api_key']) : ?>
+                <span class="hcs-badge hcs-badge--published hcs-saved-badge"><span class="dashicons dashicons-yes-alt"></span> Clave guardada</span>
+            <?php else : ?>
+                <span class="hcs-badge hcs-badge--error hcs-saved-badge"><span class="dashicons dashicons-warning"></span> Falta la clave</span>
+            <?php endif; ?>
             <p class="description">Solo se usa para firmar las peticiones. Deja el campo vacío para conservar la clave guardada.</p>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-seller-id">Seller ID</label><?= HCS_tip("Identificador de la tienda (vendedor) en Seller Center. Aparece en Mi cuenta (datos de la cuenta / tienda). Si no lo encuentras, pídelo al ejecutivo comercial o a soporte de Seller Center.") ?></th>
+        <th scope="row"><label for="hcs-seller-id">Seller ID</label><?= HCS_tip("Seller Center → menú ☰ → Mi cuenta → Mi perfil → pestaña General → sección «Información de cuenta del Seller» → copia «ID del Vendedor».") ?></th>
         <td>
             <input type="text" id="hcs-seller-id" name="hcs[seller_id]" value="<?= esc_attr($config['seller_id']) ?>" class="regular-text">
             <p class="description">Se usa en la cabecera User-Agent requerida por la API.</p>
@@ -113,7 +120,7 @@ $queue_count = HCS_QUEUE::count();
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-brand">Marca</label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter (escribe y elige de la lista tras actualizar el catálogo). Si tu marca no aparece, solicita su creación en Seller Center.") ?></th>
+        <th scope="row"><label for="hcs-default-brand">Marca</label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter (escribe y elige de la lista tras actualizar el catálogo). Las marcas de tu cuenta están en Seller Center → Mi cuenta → Mi perfil → pestaña Marcas.") ?></th>
         <td>
             <input type="text" id="hcs-default-brand" name="hcs[default_brand]" value="<?= esc_attr($config['default_brand']) ?>" class="regular-text" list="hcs-default-brands">
             <datalist id="hcs-default-brands">

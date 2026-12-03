@@ -4,6 +4,14 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.1.1] - 2026-12-02
+
+### ✨ Añadido
+- ✅ Etiqueta junto a la **API Key** que indica si ya hay una clave guardada («Clave guardada» / «Falta la clave»), sin mostrarla.
+
+### 🔧 Cambiado
+- 📘 Tutorial y tooltips con las rutas reales del Seller Center actual: ☰ → Mi cuenta → Usuarios (**Gestión de usuarios**, columnas «Correo electrónico» y «Clave API»), ☰ → Mi cuenta → Mi perfil → **ID del Vendedor**, y la pestaña **Marcas** de Mi perfil.
+
 ## [1.1.0] - 2026-12-02
 
 ### ✨ Añadido

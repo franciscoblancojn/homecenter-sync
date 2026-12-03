@@ -27,25 +27,25 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
 
         <h3>Paso 2. User ID (correo del usuario)</h3>
         <ol>
-            <li>Haz clic en tu nombre / <strong>Mi cuenta</strong> (esquina superior derecha) → <strong>Usuarios</strong> (en inglés «Manage Users»).</li>
-            <li>Busca el usuario que usará la integración. Recomendado: crear uno exclusivo con <strong>Agregar usuario</strong> (correo, nombre y rol <strong>Seller API Access</strong>, o al menos <strong>Seller API Product Access</strong>).</li>
-            <li>Copia su <strong>correo electrónico</strong>: ese es el User ID.</li>
+            <li>Abre el menú de la izquierda (ícono <strong>☰</strong>, arriba a la izquierda) → <strong>Mi cuenta</strong> (despliega la flecha) → <strong>Usuarios</strong>. Se abre la pantalla <strong>Gestión de usuarios</strong>.</li>
+            <li>Elige el usuario que usará la integración. Sirve uno con rol <strong>Seller Full Access</strong> (o <strong>Seller API Access</strong>). Opcional: crear uno exclusivo con <strong>+ Agregar usuario</strong>.</li>
+            <li>Copia el valor de la columna <strong>Correo electrónico</strong> de ese usuario: ese es el User ID.</li>
         </ol>
         <p class="hcs-where">Dónde va: Homecenter → Sincronización → pestaña <strong>Conexión</strong> → campo <strong>User ID</strong>.</p>
 
-        <h3>Paso 3. API Key</h3>
+        <h3>Paso 3. API Key (Clave API)</h3>
         <ol>
-            <li>En la misma pantalla <strong>Mi cuenta → Usuarios</strong>, en la <strong>misma fila</strong> del usuario del paso 2, mira la columna <strong>API Key</strong>.</li>
-            <li>Cópiala completa, sin espacios al inicio ni al final.</li>
-            <li>Importante: la API Key debe ser del mismo usuario cuyo correo pusiste en User ID; si no, la prueba de conexión falla con «firma no coincide» (E007).</li>
-            <li>Si el error es «acceso denegado» (E009), el rol del usuario no tiene permiso para la API: cámbialo a Seller API Access.</li>
+            <li>En la misma pantalla <strong>Gestión de usuarios</strong>, en la <strong>misma fila</strong> del usuario del paso 2, haz clic en el ícono de copiar de la columna <strong>Clave API</strong>.</li>
+            <li>Pégala completa, sin espacios al inicio ni al final.</li>
+            <li>Importante: la Clave API debe ser del mismo usuario cuyo correo pusiste en User ID; si no, la prueba de conexión falla con «firma no coincide» (E007).</li>
+            <li>Si el error es «acceso denegado» (E009), el rol del usuario no tiene permiso para la API: usa uno con rol Seller Full Access o Seller API Access.</li>
         </ol>
         <p class="hcs-where">Dónde va: pestaña <strong>Conexión</strong> → campo <strong>API Key</strong>. Por seguridad, después de guardar no se vuelve a mostrar (el campo queda vacío, pero la clave sigue guardada).</p>
 
-        <h3>Paso 4. Seller ID</h3>
+        <h3>Paso 4. Seller ID (ID del Vendedor)</h3>
         <ol>
-            <li>En <strong>Mi cuenta</strong> abre los datos de la cuenta / tienda: allí aparece el identificador del vendedor (Seller ID).</li>
-            <li>Si no lo encuentras, pídelo al ejecutivo comercial de Falabella/Homecenter o a soporte de Seller Center.</li>
+            <li>Menú <strong>☰</strong> → <strong>Mi cuenta</strong> → <strong>Mi perfil</strong>.</li>
+            <li>En la pestaña <strong>General</strong>, sección <strong>Información de cuenta del Seller</strong>, copia el valor de <strong>ID del Vendedor</strong> (un código de letras y números).</li>
         </ol>
         <p class="hcs-where">Dónde va: pestaña <strong>Conexión</strong> → campo <strong>Seller ID</strong>.</p>
 
@@ -71,7 +71,7 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
         <ul>
             <li><strong>Precios</strong>: revisa en WooCommerce → Ajustes → Impuestos si los precios se ingresan con o sin IVA. Homecenter espera el precio final al público.</li>
             <li><strong>Categoría Homecenter</strong>: escribe y elige de la lista (después del paso 7). Debe ser una categoría hoja (la última del árbol).</li>
-            <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Si no aparece, solicita su creación en Seller Center.</li>
+            <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Las marcas de la cuenta se ven en Seller Center → ☰ → Mi cuenta → Mi perfil → pestaña <strong>Marcas</strong>; si falta una, solicítala allí o a soporte.</li>
             <li><strong>Condición</strong>: normalmente «Nuevo».</li>
             <li><strong>IVA %</strong>: tarifa del producto (en Colombia la general es 19; confirmar con el contador si hay productos con 5 o 0).</li>
             <li><strong>Paquete (cm / kg)</strong>: medidas y peso del producto empacado, solo para productos sin dimensiones en WooCommerce.</li>

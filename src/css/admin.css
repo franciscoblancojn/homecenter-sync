@@ -183,3 +183,15 @@
 	padding: 6px 10px;
 	margin: 8px 0;
 }
+/* Etiqueta «Clave guardada» junto a la API Key. */
+.hcs-saved-badge {
+	margin-left: 6px;
+	vertical-align: middle;
+	font-size: 12px;
+}
+.hcs-saved-badge .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	vertical-align: text-bottom;
+}
