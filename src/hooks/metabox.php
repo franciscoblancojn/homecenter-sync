@@ -61,6 +61,21 @@ class HCS_HOOK_METABOX
     /**
      * @param WP_Post $post
      */
+    /**
+     * Texto gris del campo Categoría: qué categoría se usará si se deja vacío.
+     */
+    private static function categoryPlaceholder($post_id)
+    {
+        $meta = HCS_PRODUCT::meta($post_id);
+        $meta['category'] = '';
+        $found = HCS_PRODUCT::categoryFor($post_id, $meta);
+        if ('' === $found['id']) {
+            return 'Sin categoría';
+        }
+
+        return ('map' === $found['source'] ? 'Equivalente: ' : 'Por defecto: ') . $found['id'];
+    }
+
     public static function render($post)
     {
         $product = wc_get_product($post->ID);
@@ -114,8 +129,8 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-category"><strong>Categoría Homecenter</strong></label><?= HCS_tip("Escribe y elige de la lista (categorías hoja del catálogo descargado en Ajustes → Conexión). Vacío = categoría por defecto.") ?>
-                <input type="text" class="widefat" id="hcs-category" name="hcs[category]" value="<?= esc_attr($meta['category']) ?>" list="hcs-categories" placeholder="<?= esc_attr($config['default_category']) ?>">
+                <label for="hcs-category"><strong>Categoría Homecenter</strong></label><?= HCS_tip("Escribe y elige de la lista (categorías hoja del catálogo descargado en Ajustes → Conexión).\nVacío = la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes) o, si no hay, la categoría por defecto.") ?>
+                <input type="text" class="widefat" id="hcs-category" name="hcs[category]" value="<?= esc_attr($meta['category']) ?>" list="hcs-categories" placeholder="<?= esc_attr(self::categoryPlaceholder((int) $post->ID)) ?>">
                 <datalist id="hcs-categories">
                     <?php foreach ($categories as $category) : ?>
                         <option value="<?= esc_attr($category['id']) ?>"><?= esc_html($category['id'] . ' — ' . $category['path']) ?></option>

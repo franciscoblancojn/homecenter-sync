@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [Sin publicar]
+
+### ✨ Añadido
+- 🗂️ Pestaña **Categorías equivalentes**: cada categoría de producto de WooCommerce se asocia a una categoría hoja de Homecenter (con buscador, árbol de categorías y aviso si el ID no está en el catálogo). La categoría que se envía se elige así: la del producto → la equivalente de su categoría de WooCommerce (la más específica; si no tiene, la de la categoría madre más cercana) → la categoría por defecto.
+- 🏷️ El campo Categoría de la caja Homecenter del producto muestra en gris la categoría que se usará si se deja vacío.
+
 ## [1.4.2] - 2026-12-03
 
 ### 🐛 Corregido

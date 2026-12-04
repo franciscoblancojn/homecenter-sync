@@ -7,10 +7,12 @@ class HCS_API_SETTINGS
 {
     const ACTION = 'hcs_save_settings';
     const NONCE = 'hcs_settings_nonce';
+    const ACTION_MAP = 'hcs_save_category_map';
 
     public static function init()
     {
         add_action('admin_post_' . self::ACTION, [self::class, 'save']);
+        add_action('admin_post_' . self::ACTION_MAP, [self::class, 'saveCategoryMap']);
         add_action('wp_ajax_hcs_test', [self::class, 'test']);
         add_action('wp_ajax_hcs_catalog', [self::class, 'catalog']);
         add_action('wp_ajax_hcs_poll', [self::class, 'poll']);
@@ -48,6 +50,27 @@ class HCS_API_SETTINGS
 
         $tab = sanitize_key($_POST['hcs_tab'] ?? '');
         wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => $tab], admin_url('admin.php')));
+        exit;
+    }
+
+    /**
+     * Guarda las categorías equivalentes (formulario aparte: no toca los ajustes).
+     */
+    public static function saveCategoryMap()
+    {
+        if (!current_user_can(HCS_CAPABILITY)) {
+            wp_die('No tienes permisos para cambiar esta configuración.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::ACTION_MAP);
+
+        $map = (new HCS_USE_DATA_CATEGORY_MAP())->set(wp_unslash($_POST['hcs_map'] ?? []));
+        HCS_LOG_SERVICE::add('guardar_categorias_equivalentes', ['total' => count($map)]);
+        set_transient('hcs_respond', [
+            'status' => 'ok',
+            'message' => 'Categorías equivalentes guardadas: ' . count($map) . '. Se usan en el próximo envío de cada producto.',
+        ], 60);
+
+        wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => 'categorias'], admin_url('admin.php')));
         exit;
     }
 

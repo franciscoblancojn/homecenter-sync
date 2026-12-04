@@ -175,6 +175,14 @@ jQuery(function ($) {
         $('.hcs-feed-empty').prop('hidden', $rows.filter(':visible').length > 0 || !$rows.length);
     });
 
+    // Categorías equivalentes: filtro por nombre de la categoría de WooCommerce.
+    $(document).on('input', '#hcs-map-filter', function () {
+        var q = $.trim($(this).val()).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        $('.hcs-map-table tbody tr[data-name]').each(function () {
+            $(this).toggle(!q || String($(this).data('name')).indexOf(q) !== -1);
+        });
+    });
+
     // Detalle de un feed: lo enviado y lo recibido, con botones para copiar.
     var hcs_detail_n = 0;
     $(document).on('click', '.hcs-feed-detail', function (e) {

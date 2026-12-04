@@ -8,6 +8,7 @@ echo FWUPage::css();
 $TAGS = [
     ['key' => 'conexion', 'title' => 'Conexión'],
     ['key' => 'productos', 'title' => 'Productos'],
+    ['key' => 'categorias', 'title' => 'Categorías equivalentes'],
     ['key' => 'feeds', 'title' => 'Feeds'],
     ['key' => 'registro', 'title' => 'Registro'],
     ['key' => 'limites', 'title' => 'Límites de Homecenter'],

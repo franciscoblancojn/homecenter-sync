@@ -35,6 +35,7 @@ define("HCS_QUEUE", 'HCS_QUEUE');
 define("HCS_FEEDS", 'HCS_FEEDS');
 define("HCS_BRANDS", 'HCS_BRANDS');
 define("HCS_CATEGORIES", 'HCS_CATEGORIES');
+define("HCS_CATEGORY_MAP", 'HCS_CATEGORY_MAP');
 define("HCS_LAST_FEED", 'HCS_LAST_FEED_AT');
 define("HCS_CRON_QUEUE", 'hcs_process_queue');
 define("HCS_CRON_FEEDS", 'hcs_poll_feeds');

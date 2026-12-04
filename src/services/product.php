@@ -388,6 +388,29 @@ class HCS_PRODUCT
     }
 
     /**
+     * Categoría de Homecenter de un producto, en este orden:
+     * 1. la del producto (caja Homecenter; las variaciones heredan la del padre),
+     * 2. la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes),
+     * 3. la categoría por defecto (pestaña Conexión).
+     *
+     * @return array{id:string,source:string,term_id:int}
+     */
+    public static function categoryFor($id, $meta = null, $config = null)
+    {
+        $meta = null === $meta ? self::meta($id) : $meta;
+        $config = null === $config ? self::config() : $config;
+        if ('' !== trim((string) $meta['category'])) {
+            return ['id' => trim((string) $meta['category']), 'source' => 'product', 'term_id' => 0];
+        }
+        $found = (new HCS_USE_DATA_CATEGORY_MAP())->forProduct($id);
+        if ($found) {
+            return ['id' => $found['id'], 'source' => 'map', 'term_id' => (int) $found['term_id']];
+        }
+
+        return ['id' => trim((string) $config['default_category']), 'source' => 'default', 'term_id' => 0];
+    }
+
+    /**
      * XML de un producto para ProductCreate/ProductUpdate o desactivación.
      *
      * @return array{ok:bool,xml:string,sku:string,error:string}
@@ -422,9 +445,9 @@ class HCS_PRODUCT
         $parent = $parent_id ? wc_get_product($parent_id) : null;
         $parent_meta = $parent_id ? self::meta($parent_id) : $meta;
 
-        $category = '' !== (string) $meta['category'] ? $meta['category'] : $config['default_category'];
+        $category = self::categoryFor($id, $meta, $config)['id'];
         if ('' === (string) $category) {
-            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'Falta la categoría de Homecenter (PrimaryCategory).'];
+            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'Falta la categoría de Homecenter (PrimaryCategory): ponla en el producto, en Categorías equivalentes o como categoría por defecto.'];
         }
         $brand = self::brandOf($product, $meta);
         if ('' === trim((string) $brand)) {

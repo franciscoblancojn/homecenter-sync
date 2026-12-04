@@ -71,7 +71,7 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
         <ul>
             <li><strong>Precios</strong>: revisa en WooCommerce → Ajustes → Impuestos si los precios se ingresan con o sin IVA. Homecenter espera el precio final al público.</li>
             <li><strong>Descuento máximo %</strong>: tope del descuento de la oferta que se envía (15% por defecto). Si la oferta de la tienda es más baja, se envía precio normal − ese %.</li>
-            <li><strong>Categoría Homecenter</strong>: escribe y elige de la lista (después del paso 7). Debe ser una categoría hoja (la última del árbol).</li>
+            <li><strong>Categoría Homecenter</strong>: escribe y elige de la lista (después del paso 7). Debe ser una categoría hoja (la última del árbol). Es la de último recurso: antes se usa la del producto y la de la pestaña <strong>Categorías equivalentes</strong>, donde cada categoría de WooCommerce se asocia a una de Homecenter.</li>
             <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Las marcas de la cuenta se ven en Seller Center → ☰ → Mi cuenta → Mi perfil → pestaña <strong>Marcas</strong>; si falta una, solicítala allí o a soporte.</li>
             <li><strong>Condición</strong>: normalmente «Nuevo».</li>
             <li><strong>Variación (productos simples)</strong>: valor que Falabella exige en el campo «Variation» para productos sin tallas ni colores. Por defecto «Única».</li>

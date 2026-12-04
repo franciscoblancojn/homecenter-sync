@@ -44,7 +44,7 @@
 
         <h3>5. Categorías y marcas: solo las de Falabella</h3>
         <ul>
-            <li>Las <strong>categorías las define Falabella</strong>: no se pueden crear desde la tienda ni por la API. Cada producto debe ir en una categoría <strong>hoja</strong> (la última del árbol) del catálogo que descarga el plugin.</li>
+            <li>Las <strong>categorías las define Falabella</strong>: no se pueden crear desde la tienda ni por la API. Cada producto debe ir en una categoría <strong>hoja</strong> (la última del árbol) del catálogo que descarga el plugin. En la pestaña <strong>Categorías equivalentes</strong> se asocia cada categoría de la tienda a una de Homecenter.</li>
             <li>Solo se pueden usar las categorías <strong>habilitadas para tu cuenta</strong>. Si un tipo de producto no tiene categoría en la lista, hay que pedir a Falabella que la habilite; ponerlo en una categoría que no corresponde suele terminar en rechazo.</li>
             <li>La <strong>marca</strong> debe existir en el catálogo de Falabella y estar asociada a tu cuenta (Seller Center → Mi cuenta → Mi perfil → pestaña Marcas). Las marcas nuevas se solicitan allí. El plugin no envía productos cuya marca no esté en el catálogo descargado y lo indica en la tabla de productos.</li>
             <li>Cada categoría exige <strong>atributos obligatorios</strong> propios (material, color, garantía…). Si faltan, el feed termina en <em>Error</em> indicando cuál falta.</li>
