@@ -118,8 +118,10 @@ class HCS_PRODUCT
     {
         $meta = self::read($id);
 
+        // «feed_pending» no basta: un ProductCreate en curso aún no confirma que
+        // el SKU exista (remote_published lo marca al enviar solo si es update).
         return !empty($meta['remote_published'])
-            || in_array($meta['remote_status'], ['published', 'feed_pending', 'inactive'], true);
+            || in_array($meta['remote_status'], ['published', 'inactive'], true);
     }
 
     /**

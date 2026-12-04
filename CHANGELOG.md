@@ -4,6 +4,13 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.4.2] - 2026-12-03
+
+### 🐛 Corregido
+- ⏳ Un producto con un ProductCreate en curso («En revisión») se tomaba como ya publicado y el siguiente envío salía como ProductUpdate («Invalid SellerSku … not found»). Ahora solo cuenta como publicado cuando Seller Center lo confirma.
+- 🚦 La cola no envía un producto mientras su feed anterior sigue en curso, y antes de enviar consulta el estado de los feeds pendientes.
+- 🔁 Un ProductUpdate que falla porque el SKU no existe en Seller Center se reencola como ProductCreate.
+
 ## [1.4.1] - 2026-12-03
 
 ### 🐛 Corregido

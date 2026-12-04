@@ -99,6 +99,13 @@ class HCS_FEEDS
                         $patch['remote_status'] = 'queued';
                         $patch['last_error'] = 'Ya existía en Homecenter; se reenvía como actualización.';
                         $requeue[] = (int) $id;
+                    } elseif ($per_record && 'update' === $mode && false !== stripos($own, 'not found')) {
+                        // Se actualizó un SKU que no existe en Seller Center: se
+                        // reenvía como ProductCreate.
+                        $patch['remote_published'] = 0;
+                        $patch['remote_status'] = 'queued';
+                        $patch['last_error'] = 'No existía en Homecenter; se reenvía como creación.';
+                        $requeue[] = (int) $id;
                     } elseif ('create' === $mode || false !== stripos($own, 'not found')) {
                         // Si el SKU no llegó a crearse en Seller Center, el próximo
                         // envío debe ser ProductCreate y no ProductUpdate.
@@ -125,7 +132,7 @@ class HCS_FEEDS
                 $published[] = (int) $id;
             }
             if ($requeue) {
-                HCS_QUEUE::add($requeue, 'exists');
+                HCS_QUEUE::add($requeue, 'retry');
             }
             // El producto ya existe en Seller Center: ahora sí se pueden enviar sus imágenes.
             if ($published && in_array($mode, ['create', 'update'], true) && !empty(HCS_PRODUCT::config()['sync_images'])) {

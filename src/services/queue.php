@@ -178,11 +178,29 @@ class HCS_QUEUE
 
         $config = HCS_PRODUCT::config();
         $limit = $limit ? absint($limit) : (int) $config['batch_size'];
+        // Antes de enviar, se consulta el estado de los feeds en curso (FeedStatus
+        // es una lectura y no cuenta para el límite de feeds).
+        if ((new HCS_USE_DATA_FEEDS())->pending()) {
+            HCS_FEEDS::poll();
+        }
         $queue = self::get();
 
         // 1. Productos: se envía un solo tipo de acción por ejecución. Las
         // variaciones de un mismo padre viajan juntas para que exista su ParentSku.
-        $ids = self::batchIds($queue['products'], $limit);
+        // Los que tienen un feed en curso esperan a que termine: si no, se
+        // decidiría crear/actualizar sin saber si el anterior funcionó.
+        $in_flight = array_keys((new HCS_USE_DATA_FEEDS())->pending());
+        $ready = [];
+        $held = 0;
+        foreach ($queue['products'] as $id => $item) {
+            $feed_id = (string) get_post_meta((int) $id, HCS_META . 'feed_id', true);
+            if ('' !== $feed_id && in_array($feed_id, $in_flight, true)) {
+                $held++;
+                continue;
+            }
+            $ready[$id] = $item;
+        }
+        $ids = self::batchIds($ready, $limit);
         if ($ids) {
             $actions = HCS_PRODUCT::actions($ids);
             $groups = ['create' => [], 'update' => [], 'deactivate' => []];
@@ -415,6 +433,9 @@ class HCS_QUEUE
             return $out;
         }
 
+        if (!$out['message'] && $held) {
+            $out['message'] = $held . ' producto(s) esperan a que termine su feed anterior (Consultar feeds pendientes).';
+        }
         $out['message'] = $out['message'] ?: 'No hay nada pendiente en la cola.';
 
         return $out;
