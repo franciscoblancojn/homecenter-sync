@@ -4,6 +4,17 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.4.0] - 2026-12-03
+
+### ✨ Añadido
+- 📋 Feeds: botón «Ver enviado / recibido» en cada feed con el XML enviado, la respuesta al envío y la de FeedStatus (con sangría), y botones para copiar cada parte o todo junto. Se guarda en una opción aparte por feed (sin autoload) y se borra con el feed.
+- 📦 Feeds: «Exportar JSON» descarga todos los feeds con lo enviado y lo recibido, la versión del plugin, los ajustes (sin la API Key) y la cola.
+- 🧮 Feeds: conteo de productos que no se enviaron por no pasar la validación.
+
+### 🐛 Corregido
+- 🎯 Un feed con algunos registros fallidos marcaba **todos** sus productos con error; ahora solo los SKU que Seller Center reporta (si todos los errores traen su SKU). Antes los productos sí creados se reenviaban como ProductCreate y fallaban con «SKU … is already used by another product».
+- 🔁 Un ProductCreate que falla porque el SKU ya existe en Seller Center marca el producto como publicado y lo reencola como ProductUpdate.
+
 ## [1.3.0] - 2026-12-03
 
 ### ✨ Añadido

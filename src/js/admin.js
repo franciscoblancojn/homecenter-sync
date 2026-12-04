@@ -166,12 +166,63 @@ jQuery(function ($) {
         e.preventDefault();
         var state = $(this).data('state');
         var $rows = $('.hcs-feeds-table tbody tr[data-state]');
+        $('.hcs-feed-detail-row').remove();
         $('.hcs-feed-filter a').removeClass('current');
         $(this).addClass('current');
         $rows.each(function () {
             $(this).toggle(state === 'all' || $(this).data('state') === state);
         });
         $('.hcs-feed-empty').prop('hidden', $rows.filter(':visible').length > 0 || !$rows.length);
+    });
+
+    // Detalle de un feed: lo enviado y lo recibido, con botones para copiar.
+    var hcs_detail_n = 0;
+    $(document).on('click', '.hcs-feed-detail', function (e) {
+        e.preventDefault();
+        var $tr = $(this).closest('tr');
+        var $next = $tr.next('.hcs-feed-detail-row');
+        if ($next.length) {
+            $next.remove();
+            return;
+        }
+        hcs_detail_n++;
+        var base = 'hcs-fd-' + hcs_detail_n;
+        var $cell = $('<td colspan="6"></td>').text(HCS_ADMIN.processing || 'Procesando…');
+        var $row = $('<tr class="hcs-feed-detail-row"></tr>').append($cell);
+        $tr.after($row);
+        $.post(HCS_ADMIN.ajax, {
+            action: 'hcs_feed_detail',
+            nonce: HCS_ADMIN.nonce_settings,
+            id: $(this).data('id')
+        }).done(function (res) {
+            if (!res || !res.success) {
+                $cell.addClass('hcs-error').text(res && res.data ? res.data : HCS_ADMIN.error);
+                return;
+            }
+            var parts = [
+                ['request', 'Enviado'],
+                ['response', 'Respuesta al envío'],
+                ['status_response', 'Respuesta de FeedStatus']
+            ];
+            $cell.empty();
+            var $bar = $('<p class="hcs-feed-detail-bar"></p>');
+            $bar.append($('<button type="button" class="button button-primary hcs-copy-btn"></button>').attr('data-target', base + '-all').text('Copiar todo'));
+            $.each(parts, function (i, part) {
+                $bar.append(' ').append($('<button type="button" class="button hcs-copy-btn"></button>').attr('data-target', base + '-' + part[0]).text('Copiar ' + part[1].toLowerCase()));
+            });
+            $bar.append(' ').append('<span class="hcs-copy-message hcs-inline-message"></span>');
+            $cell.append($bar);
+            $cell.append($('<pre hidden></pre>').attr('id', base + '-all').text(res.data.all));
+            var $grid = $('<div class="hcs-feed-detail-grid"></div>');
+            $.each(parts, function (i, part) {
+                $grid.append($('<div></div>')
+                    .append($('<strong></strong>').text(part[1]))
+                    .append($('<pre class="hcs-feed-pre"></pre>').attr('id', base + '-' + part[0]).text(res.data[part[0]])));
+            });
+            $cell.append($grid);
+        }).fail(function () {
+            $cell.addClass('hcs-error').text(HCS_ADMIN.error || 'Error de conexión.');
+        });
     });
 
     $(document).on('click', '.hcs-copy-btn', function (e) {
@@ -181,7 +232,7 @@ jQuery(function ($) {
         if (!el) {
             return;
         }
-        var text = (el.innerText || el.textContent || '').replace(/\n{3,}/g, '\n\n');
+        var text = el.tagName === 'PRE' ? (el.textContent || '') : (el.innerText || el.textContent || '').replace(/\n{3,}/g, '\n\n');
         function done(ok) {
             $msg.toggleClass('is-ok', ok).toggleClass('is-error', !ok)
                 .text(ok ? 'Copiado. Pégalo en un correo o mensaje.' : 'No se pudo copiar; selecciona el texto y cópialo a mano.');

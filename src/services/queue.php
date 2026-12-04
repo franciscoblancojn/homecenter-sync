@@ -274,6 +274,9 @@ class HCS_QUEUE
                         'ids' => $batch['ids'],
                         'skus' => $batch['skus'],
                         'total' => count($batch['ids']),
+                        'skipped' => $batch['errors'],
+                        'request' => $batch['xml'],
+                        'response' => $result['raw'],
                     ]);
 
                     foreach ($batch['ids'] as $id) {
@@ -341,6 +344,8 @@ class HCS_QUEUE
                         'ids' => $batch['ids'],
                         'skus' => $batch['skus'],
                         'total' => count($batch['ids']),
+                        'request' => $batch['xml'],
+                        'response' => $result['raw'],
                     ]);
                     foreach ($batch['ids'] as $id) {
                         HCS_PRODUCT::patchHcs($id, ['images_hash' => $hashes[$id] ?? '']);
@@ -388,6 +393,8 @@ class HCS_QUEUE
                     'status' => 'Queued',
                     'skus' => $skus,
                     'total' => count($skus),
+                    'request' => $xml,
+                    'response' => $result['raw'],
                 ]);
                 foreach ($skus as $sku) {
                     unset($queue['remove'][$sku]);

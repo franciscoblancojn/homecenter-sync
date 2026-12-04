@@ -21,6 +21,7 @@ class HCS_FEEDS
         foreach ($pending as $feed_id => $feed) {
             $result = HCS_API::request('FeedStatus', '', ['FeedID' => $feed_id]);
             $out['checked']++;
+            HCS_USE_DATA_FEEDS::savePayload($feed_id, ['status_response' => $result['raw'] ?? '']);
             if (!$result['ok']) {
                 $out['message'] = $result['error'];
                 continue;
@@ -31,15 +32,9 @@ class HCS_FEEDS
             }
             $status = (string) $detail['Status'];
             $failed = (int) ($detail['FailedRecords'] ?? 0);
-            $errors = [];
-            foreach (HCS_API::listOf($detail['FeedErrors']['Error'] ?? []) as $error) {
-                if (is_array($error)) {
-                    $errors[] = trim((string) ($error['Code'] ?? '') . ' ' . (string) ($error['Message'] ?? ''));
-                } else {
-                    $errors[] = (string) $error;
-                }
-            }
-            $errors = array_values(array_filter($errors));
+            $parsed = self::errors($detail);
+            $errors = $parsed['list'];
+            $by_sku = $parsed['by_sku'];
 
             $feeds->update($feed_id, [
                 'status' => $status,
@@ -75,20 +70,38 @@ class HCS_FEEDS
                 continue;
             }
 
+            // Si Seller Center dice qué SKU falló, solo esos productos quedan con
+            // error: el resto del feed sí se procesó (antes se marcaba todo el
+            // feed y los creados se volvían a enviar como ProductCreate).
+            $skus = isset($feed['skus']) ? array_values((array) $feed['skus']) : [];
+            // Solo si todos los errores traen su SKU y lo encontramos en el feed.
+            $per_record = 'Finished' === $status && $by_sku && !$parsed['unattributed']
+                && count($skus) === count($ids) && !array_diff(array_keys($by_sku), $skus);
             $published = [];
-            foreach ($ids as $id) {
+            $requeue = [];
+            foreach (array_values($ids) as $i => $id) {
                 if ('remove' === $mode) {
                     continue;
                 }
-                if ($has_failure) {
+                $sku = $per_record ? (string) $skus[$i] : '';
+                $failed_here = $per_record ? isset($by_sku[$sku]) : $has_failure;
+                if ($failed_here) {
+                    $own = $per_record ? implode(' · ', $by_sku[$sku]) : $message;
                     $patch = [
                         'remote_status' => 'error',
-                        'last_error' => $message ? $message : 'El feed terminó con error.',
+                        'last_error' => $own ? $own : 'El feed terminó con error.',
                         'last_sync' => current_time('mysql'),
                     ];
-                    // Si el SKU no llegó a crearse en Seller Center, el próximo envío
-                    // debe ser ProductCreate y no ProductUpdate.
-                    if ('create' === $mode || false !== stripos($message, 'not found')) {
+                    if ($per_record && self::alreadyExists($own)) {
+                        // El SKU ya está en Seller Center (de un envío anterior):
+                        // se reenvía como ProductUpdate.
+                        $patch['remote_published'] = 1;
+                        $patch['remote_status'] = 'queued';
+                        $patch['last_error'] = 'Ya existía en Homecenter; se reenvía como actualización.';
+                        $requeue[] = (int) $id;
+                    } elseif ('create' === $mode || false !== stripos($own, 'not found')) {
+                        // Si el SKU no llegó a crearse en Seller Center, el próximo
+                        // envío debe ser ProductCreate y no ProductUpdate.
                         $patch['remote_published'] = 0;
                     }
                     HCS_PRODUCT::patchHcs($id, $patch);
@@ -111,6 +124,9 @@ class HCS_FEEDS
                 ]);
                 $published[] = (int) $id;
             }
+            if ($requeue) {
+                HCS_QUEUE::add($requeue, 'exists');
+            }
             // El producto ya existe en Seller Center: ahora sí se pueden enviar sus imágenes.
             if ($published && in_array($mode, ['create', 'update'], true) && !empty(HCS_PRODUCT::config()['sync_images'])) {
                 HCS_QUEUE::addImages($published);
@@ -124,5 +140,55 @@ class HCS_FEEDS
         }
 
         return $out;
+    }
+
+    /**
+     * Errores de FeedDetail: lista para mostrar («SKU: mensaje») y mensajes por SellerSku.
+     *
+     * @return array{list:string[],by_sku:array<string,string[]>,unattributed:int}
+     */
+    public static function errors($detail)
+    {
+        $list = [];
+        $by_sku = [];
+        $unattributed = 0;
+        foreach (HCS_API::listOf($detail['FeedErrors']['Error'] ?? []) as $error) {
+            if (!is_array($error)) {
+                $error = trim((string) $error);
+                if ('' !== $error) {
+                    $list[] = $error;
+                    $unattributed++;
+                }
+                continue;
+            }
+            $code = trim((string) ($error['Code'] ?? ''));
+            $text = trim((string) ($error['Message'] ?? ''));
+            $text = ('' !== $code && '0' !== $code ? $code . ' ' : '') . $text;
+            $sku = trim((string) ($error['SellerSku'] ?? ''));
+            if ('' === $sku && preg_match("/SKU '([^']+)'/i", $text, $m)) {
+                $sku = $m[1];
+            }
+            if ('' === $text) {
+                continue;
+            }
+            $list[] = '' !== $sku && false === strpos($text, $sku) ? $sku . ': ' . $text : $text;
+            if ('' !== $sku) {
+                $by_sku[$sku][] = $text;
+            } else {
+                $unattributed++;
+            }
+        }
+
+        return ['list' => $list, 'by_sku' => $by_sku, 'unattributed' => $unattributed];
+    }
+
+    /**
+     * ¿El error dice que el SKU ya existe en Seller Center?
+     */
+    public static function alreadyExists($message)
+    {
+        $message = strtolower((string) $message);
+
+        return false !== strpos($message, 'already used') || false !== strpos($message, 'already exists');
     }
 }

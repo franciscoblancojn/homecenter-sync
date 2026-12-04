@@ -36,6 +36,7 @@ $hcs_feed_filters = [
 <p>
     <button type="button" class="button" id="hcs-poll-feeds">Consultar feeds pendientes</button>
     <button type="button" class="button" id="hcs-process-feeds">Procesar cola ahora</button>
+    <a class="button" href="<?= esc_url(add_query_arg(['action' => 'hcs_feeds_export', 'nonce' => wp_create_nonce(HCS_API_SETTINGS::NONCE)], admin_url('admin-ajax.php'))) ?>">Exportar JSON</a>
     <span class="hcs-muted">Feeds pendientes: <strong id="hcs-pending-feeds"><?= (int) $pending ?></strong>. Cola de productos: <strong class="hcs-queue-count"><?= (int) HCS_QUEUE::count() ?></strong>.</span>
 </p>
 <p id="hcs-feeds-message" class="hcs-inline-message"></p>
@@ -66,7 +67,10 @@ $hcs_feed_filters = [
         <?php endif; ?>
         <?php foreach ($feeds as $feed) : $state = $hcs_feed_state($feed); ?>
             <tr data-state="<?= esc_attr($state[0]) ?>">
-                <td><code><?= esc_html($feed['id'] ?? '') ?></code></td>
+                <td>
+                    <code><?= esc_html($feed['id'] ?? '') ?></code>
+                    <div><button type="button" class="button-link hcs-feed-detail" data-id="<?= esc_attr($feed['id'] ?? '') ?>">Ver enviado / recibido</button></div>
+                </td>
                 <td>
                     <?= esc_html($feed['action'] ?? '') ?>
                     <?php if (!empty($feed['mode'])) : ?><div class="hcs-muted"><?= esc_html($feed['mode']) ?></div><?php endif; ?>
@@ -78,6 +82,7 @@ $hcs_feed_filters = [
                 <td>
                     <?= (int) ($feed['total'] ?? 0) ?>
                     <?php if (!empty($feed['failed'])) : ?><span class="hcs-error">(<?= (int) $feed['failed'] ?> con error)</span><?php endif; ?>
+                    <?php if (!empty($feed['skipped'])) : ?><div class="hcs-muted" title="<?= esc_attr(implode("\n", (array) $feed['skipped'])) ?>"><?= count((array) $feed['skipped']) ?> no enviado(s) por validación</div><?php endif; ?>
                 </td>
                 <td class="hcs-muted"><?= esc_html($feed['updated'] ?? ($feed['created'] ?? '')) ?></td>
                 <td>

@@ -82,6 +82,21 @@
 .hcs-badge--feed-finished { background: #dff2e1; color: #007017; }
 .hcs-badge--feed-error { background: #f8d7da; color: #b32d2e; }
 .hcs-feed-filter { float: none; margin: 8px 0; }
+.hcs-feed-detail-row td { background: #f6f7f7; }
+.hcs-feed-detail-bar { margin: 0 0 8px; }
+.hcs-feed-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hcs-feed-pre {
+	margin: 4px 0 0;
+	max-height: 360px;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-size: 11px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	padding: 6px;
+}
+@media (max-width: 1100px) { .hcs-feed-detail-grid { grid-template-columns: 1fr; } }
 .hcs-pre {
 	margin: 0;
 	max-width: 520px;

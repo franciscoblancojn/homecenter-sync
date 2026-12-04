@@ -31,11 +31,58 @@ class HCS_USE_DATA_FEEDS extends HCS_USE_DATA_BASE
         return isset($all[$feed_id]) ? $all[$feed_id] : null;
     }
 
+    /** Tope por campo guardado (XML enviado / respuestas) para no llenar wp_options. */
+    const PAYLOAD_MAX = 2000000;
+
+    private static function payloadKey($feed_id)
+    {
+        return HCS_FEEDS . '_DATA_' . md5((string) $feed_id);
+    }
+
     /**
-     * Agrega un feed recién aceptado por la API.
+     * Lo enviado y lo recibido de un feed (en una opción aparte, sin autoload):
+     * request (XML enviado), response (respuesta al envío) y status_response
+     * (última respuesta de FeedStatus).
+     *
+     * @return array<string,string>
+     */
+    public static function payload($feed_id)
+    {
+        $data = get_option(self::payloadKey($feed_id), []);
+
+        return is_array($data) ? $data : [];
+    }
+
+    public static function savePayload($feed_id, $patch)
+    {
+        if ('' === (string) $feed_id) {
+            return;
+        }
+        $data = self::payload($feed_id);
+        foreach ((array) $patch as $key => $value) {
+            $value = (string) $value;
+            if (strlen($value) > self::PAYLOAD_MAX) {
+                $value = substr($value, 0, self::PAYLOAD_MAX) . "\n… (recortado)";
+            }
+            $data[$key] = $value;
+        }
+        update_option(self::payloadKey($feed_id), $data, false);
+    }
+
+    /**
+     * Agrega un feed recién aceptado por la API. Las claves «request» y
+     * «response» se guardan aparte (ver payload()).
      */
     public function add($feed)
     {
+        $feed = (array) $feed;
+        $payload = [];
+        foreach (['request', 'response'] as $key) {
+            if (isset($feed[$key])) {
+                $payload[$key] = $feed[$key];
+                unset($feed[$key]);
+            }
+        }
         $feed = array_merge([
             'id' => '',
             'action' => '',
@@ -47,15 +94,21 @@ class HCS_USE_DATA_FEEDS extends HCS_USE_DATA_BASE
             'total' => 0,
             'failed' => 0,
             'errors' => [],
-        ], (array) $feed);
+        ], $feed);
 
         if ('' === (string) $feed['id']) {
             return false;
         }
+        if ($payload) {
+            self::savePayload($feed['id'], $payload);
+        }
         $all = $this->all();
         $all[$feed['id']] = $feed;
-        // Los más nuevos al final; se recortan los más antiguos.
+        // Los más nuevos al final; se recortan los más antiguos (y su payload).
         if (count($all) > self::LIMIT) {
+            foreach (array_slice(array_keys($all), 0, count($all) - self::LIMIT) as $old) {
+                delete_option(self::payloadKey($old));
+            }
             $all = array_slice($all, -self::LIMIT, null, true);
         }
         $this->DATA = $all;

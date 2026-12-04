@@ -15,6 +15,8 @@ class HCS_API_SETTINGS
         add_action('wp_ajax_hcs_catalog', [self::class, 'catalog']);
         add_action('wp_ajax_hcs_poll', [self::class, 'poll']);
         add_action('wp_ajax_hcs_process', [self::class, 'process']);
+        add_action('wp_ajax_hcs_feed_detail', [self::class, 'feedDetail']);
+        add_action('wp_ajax_hcs_feeds_export', [self::class, 'feedsExport']);
     }
 
     private static function guard()
@@ -95,6 +97,122 @@ class HCS_API_SETTINGS
             'pending' => HCS_QUEUE::count(),
             'wait' => HCS_API::waitSeconds(),
         ]);
+    }
+
+    /**
+     * Lo enviado y lo recibido de un feed, formateado para copiar.
+     */
+    public static function feedDetail()
+    {
+        self::guard();
+        $feed_id = sanitize_text_field(wp_unslash($_POST['id'] ?? ''));
+        $feed = (new HCS_USE_DATA_FEEDS())->find($feed_id);
+        if (!$feed) {
+            wp_send_json_error('No se encontró el feed.');
+        }
+        $payload = self::feedPayload($feed_id);
+        $request = self::pretty($payload['request'] ?? '');
+        $response = self::pretty($payload['response'] ?? '');
+        $status = self::pretty($payload['status_response'] ?? '');
+        $none = '(no guardado: el feed se envió con una versión anterior del plugin)';
+
+        $info = $feed;
+        unset($info['errors']);
+        $all = "=== Feed " . $feed_id . " · plugin " . self::version() . " ===\n"
+            . wp_json_encode($info, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n"
+            . "=== Errores ===\n" . ($feed['errors'] ? implode("\n", (array) $feed['errors']) : '—') . "\n\n"
+            . "=== Enviado (" . ($feed['action'] ?? '') . ") ===\n" . ('' !== $request ? $request : $none) . "\n\n"
+            . "=== Respuesta al envío ===\n" . ('' !== $response ? $response : $none) . "\n\n"
+            . "=== Respuesta de FeedStatus ===\n" . ('' !== $status ? $status : '—');
+
+        wp_send_json_success([
+            'request' => '' !== $request ? $request : $none,
+            'response' => '' !== $response ? $response : $none,
+            'status_response' => '' !== $status ? $status : '—',
+            'all' => $all,
+        ]);
+    }
+
+    /**
+     * Descarga de todos los feeds con lo enviado y lo recibido (.json).
+     */
+    public static function feedsExport()
+    {
+        self::guard();
+        $feeds = [];
+        foreach (array_reverse((new HCS_USE_DATA_FEEDS())->all(), true) as $id => $feed) {
+            $feeds[] = array_merge($feed, HCS_USE_DATA_FEEDS::payload($id));
+        }
+        $config = (new HCS_USE_DATA_CONFIG())->get();
+        $config['api_key'] = '' !== (string) $config['api_key'] ? '***' : '';
+        $data = [
+            'plugin' => 'homecenter-sync',
+            'version' => self::version(),
+            'exported' => current_time('mysql'),
+            'config' => $config,
+            'queue' => HCS_QUEUE::get(),
+            'feeds' => $feeds,
+        ];
+        nocache_headers();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="homecenter-feeds-' . current_time('Ymd-His') . '.json"');
+        echo wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    /**
+     * Payload guardado; si falta la respuesta de FeedStatus se consulta ahora (lectura).
+     */
+    private static function feedPayload($feed_id)
+    {
+        $payload = HCS_USE_DATA_FEEDS::payload($feed_id);
+        if (empty($payload['status_response'])) {
+            $result = HCS_API::request('FeedStatus', '', ['FeedID' => $feed_id]);
+            if (!empty($result['raw'])) {
+                HCS_USE_DATA_FEEDS::savePayload($feed_id, ['status_response' => $result['raw']]);
+                $payload['status_response'] = $result['raw'];
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * XML o JSON con sangría para leerlo; si no se puede, tal cual.
+     */
+    private static function pretty($raw)
+    {
+        $raw = trim((string) $raw);
+        if ('' === $raw) {
+            return '';
+        }
+        if ('{' === $raw[0] || '[' === $raw[0]) {
+            $json = json_decode($raw, true);
+            if (null !== $json) {
+                return wp_json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+        if ('<' === $raw[0] && class_exists('DOMDocument')) {
+            $dom = new DOMDocument();
+            $dom->preserveWhiteSpace = false;
+            $dom->formatOutput = true;
+            $previous = libxml_use_internal_errors(true);
+            $ok = $dom->loadXML($raw, LIBXML_NONET);
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+            if ($ok) {
+                return trim((string) $dom->saveXML());
+            }
+        }
+
+        return $raw;
+    }
+
+    private static function version()
+    {
+        $data = get_file_data(HCS_FILE, ['Version' => 'Version']);
+
+        return (string) ($data['Version'] ?? '');
     }
 }
 
