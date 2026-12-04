@@ -53,6 +53,9 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
         // Sincronización.
         'sync_on_save' => 1,
         'sync_images' => 1,
+        // Entregar las imágenes por el endpoint del plugin (evita que el CDN las
+        // convierta a WebP, que Seller Center descarta sin avisar).
+        'image_proxy' => 1,
         'batch_size' => 200,
         'min_feed_interval' => 120,
     ];
@@ -142,6 +145,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             'sku_prefix' => sanitize_text_field($text('sku_prefix')),
             'sync_on_save' => $check('sync_on_save'),
             'sync_images' => $check('sync_images'),
+            'image_proxy' => $check('image_proxy'),
             'batch_size' => min(1000, max(1, absint($input['batch_size'] ?? $d['batch_size']))),
             'min_feed_interval' => min(3600, max(0, absint($input['min_feed_interval'] ?? $d['min_feed_interval']))),
         ];

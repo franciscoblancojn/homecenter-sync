@@ -184,6 +184,19 @@ jQuery(function ($) {
         $('.hcs-feed-empty').prop('hidden', $rows.filter(':visible').length > 0 || !$rows.length);
     });
 
+    // Feeds: borrar el historial de feeds terminados (no toca los productos).
+    $(document).on('click', '#hcs-clear-feeds', function (e) {
+        e.preventDefault();
+        if (!window.confirm('¿Borrar el historial de feeds terminados (con lo enviado y recibido)? Los productos siguen vinculados a Homecenter y los feeds en curso se conservan. Si lo necesitas, exporta antes el JSON.')) {
+            return;
+        }
+        postSettings('hcs_feeds_clear', {}, function (res) {
+            if (res && res.success) {
+                window.setTimeout(function () { window.location.reload(); }, 800);
+            }
+        }, '#hcs-feeds-message');
+    });
+
     // Categorías equivalentes: filtro por nombre de la categoría de WooCommerce.
     $(document).on('input', '#hcs-map-filter', function () {
         var q = $.trim($(this).val()).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

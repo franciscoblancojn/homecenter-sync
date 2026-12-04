@@ -193,6 +193,7 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         <td>
             <label><input type="checkbox" name="hcs[sync_on_save]" value="1" <?= checked($config['sync_on_save'], 1, false) ?>> Encolar al guardar productos habilitados</label><br>
             <label><input type="checkbox" name="hcs[sync_images]" value="1" <?= checked($config['sync_images'], 1, false) ?>> Enviar imágenes (JPG/PNG, máx. 8)</label>
+            <br><label><input type="checkbox" name="hcs[image_proxy]" value="1" <?= checked($config['image_proxy'], 1, false) ?>> Entregar las imágenes desde el plugin</label><?= HCS_tip("Recomendado. Algunos CDN (como el de Hostinger) entregan los .jpg en formato WebP a quien lo acepta, y Homecenter los descarta sin avisar (el producto queda sin imágenes aunque el feed termine bien).\nCon esta opción Homecenter descarga la imagen original desde el sitio (?hcs_image=ID.jpg), sin conversión, y las WebP de WooCommerce se convierten a JPG.") ?>
         </td>
     </tr>
     <tr>

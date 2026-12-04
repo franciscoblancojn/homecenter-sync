@@ -131,6 +131,32 @@ class HCS_USE_DATA_FEEDS extends HCS_USE_DATA_BASE
     }
 
     /**
+     * Borra el historial de feeds terminados (y lo enviado/recibido de cada uno).
+     * Los que siguen en curso se conservan para poder consultar su estado. No
+     * toca la relación de los productos con Homecenter (está en cada producto).
+     *
+     * @return int Feeds borrados.
+     */
+    public function clearFinished()
+    {
+        $all = $this->all();
+        $pending = $this->pending();
+        $removed = 0;
+        foreach (array_keys($all) as $feed_id) {
+            if (isset($pending[$feed_id])) {
+                continue;
+            }
+            delete_option(self::payloadKey($feed_id));
+            unset($all[$feed_id]);
+            $removed++;
+        }
+        $this->DATA = $all;
+        $this->save();
+
+        return $removed;
+    }
+
+    /**
      * Feeds que aún pueden cambiar de estado (para consultar FeedStatus).
      *
      * @return array<string, array>

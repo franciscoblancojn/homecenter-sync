@@ -19,6 +19,7 @@ class HCS_API_SETTINGS
         add_action('wp_ajax_hcs_process', [self::class, 'process']);
         add_action('wp_ajax_hcs_feed_detail', [self::class, 'feedDetail']);
         add_action('wp_ajax_hcs_feeds_export', [self::class, 'feedsExport']);
+        add_action('wp_ajax_hcs_feeds_clear', [self::class, 'feedsClear']);
     }
 
     private static function guard()
@@ -154,6 +155,17 @@ class HCS_API_SETTINGS
             'status_response' => '' !== $status ? $status : '—',
             'all' => $all,
         ]);
+    }
+
+    /**
+     * Borra el historial de feeds terminados (los productos siguen vinculados).
+     */
+    public static function feedsClear()
+    {
+        self::guard();
+        $removed = (new HCS_USE_DATA_FEEDS())->clearFinished();
+        HCS_LOG_SERVICE::add('borrar_historial_feeds', ['removed' => $removed]);
+        wp_send_json_success(['message' => 'Historial borrado: ' . $removed . ' feed(s). Los que siguen en curso se conservan.']);
     }
 
     /**

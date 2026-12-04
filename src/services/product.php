@@ -388,6 +388,27 @@ class HCS_PRODUCT
     }
 
     /**
+     * Stock a enviar. Las variaciones con el inventario gestionado en el padre
+     * («Gestionar inventario» en el producto variable) tienen su propio _stock en
+     * 0: hay que leer el del padre. Null si no se gestiona inventario.
+     *
+     * @return int|null
+     */
+    public static function stockOf($product)
+    {
+        if (!$product->managing_stock()) {
+            return null;
+        }
+        if ($product->is_type('variation') && 'parent' === $product->get_manage_stock()) {
+            $parent = wc_get_product($product->get_parent_id());
+
+            return $parent ? (int) $parent->get_stock_quantity('edit') : 0;
+        }
+
+        return (int) $product->get_stock_quantity('edit');
+    }
+
+    /**
      * Categoría de Homecenter de un producto, en este orden:
      * 1. la del producto (caja Homecenter; las variaciones heredan la del padre),
      * 2. la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes),
@@ -503,7 +524,7 @@ class HCS_PRODUCT
             $to = $to_date ? $to_date->date_i18n('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s', time() + YEAR_IN_SECONDS);
         }
 
-        $stock = $product->get_stock_quantity('edit');
+        $stock = self::stockOf($product);
         if (null === $stock) {
             $stock = $product->is_in_stock() ? (int) $config['fallback_stock'] : 0;
         }
@@ -671,13 +692,16 @@ class HCS_PRODUCT
             }
         }
 
+        $proxy = !empty(self::config()['image_proxy']);
         $urls = [];
         foreach (array_unique($ids) as $attachment_id) {
             $mime = (string) get_post_mime_type($attachment_id);
-            if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+            // Con el endpoint del plugin, WebP/GIF se convierten a JPG; sin él, solo JPG/PNG.
+            $allowed = $proxy ? 0 === strpos($mime, 'image/') : in_array($mime, ['image/jpeg', 'image/png'], true);
+            if (!$allowed) {
                 continue;
             }
-            $url = wp_get_attachment_image_url($attachment_id, 'full');
+            $url = $proxy ? HCS_HOOK_IMAGES::url($attachment_id) : wp_get_attachment_image_url($attachment_id, 'full');
             if ($url) {
                 $urls[] = $url;
             }

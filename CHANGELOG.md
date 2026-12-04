@@ -4,6 +4,15 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.5.4] - 2026-12-04
+
+### ✨ Añadido
+- 🖼️ Ajuste **Entregar las imágenes desde el plugin** (activo por defecto): Homecenter descarga cada imagen desde `?hcs_image=<ID>.jpg`, que entrega el archivo original con `Cache-Control: no-transform` (las WebP/GIF de WooCommerce se convierten a JPG). Algunos CDN (el de Hostinger) responden los .jpg en WebP a quien acepta WebP y Seller Center las descartaba sin error: el producto quedaba con 0 imágenes aunque el feed terminara bien. Al cambiar la URL, las imágenes se reenvían en la siguiente sincronización.
+- 🧹 Feeds: botón **Borrar historial** que elimina los feeds terminados con lo enviado y recibido. Conserva los feeds en curso y no toca la relación de los productos con Homecenter.
+
+### 🐛 Corregido
+- 📦 **Stock** de variaciones con el inventario gestionado en el producto padre: se enviaba 0 (el `_stock` propio de la variación); ahora se envía el stock del padre.
+
 ## [1.5.3] - 2026-12-04
 
 ### ✨ Añadido

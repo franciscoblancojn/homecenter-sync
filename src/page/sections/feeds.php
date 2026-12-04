@@ -36,6 +36,7 @@ $hcs_feed_filters = [
 <p>
     <button type="button" class="button" id="hcs-poll-feeds">Consultar feeds pendientes</button>
     <button type="button" class="button" id="hcs-process-feeds">Procesar cola ahora</button>
+    <button type="button" class="button" id="hcs-clear-feeds">Borrar historial</button>
     <a class="button" href="<?= esc_url(add_query_arg(['action' => 'hcs_feeds_export', 'nonce' => wp_create_nonce(HCS_API_SETTINGS::NONCE)], admin_url('admin-ajax.php'))) ?>">Exportar JSON</a>
     <span class="hcs-muted">Feeds pendientes: <strong id="hcs-pending-feeds"><?= (int) $pending ?></strong>. Cola de productos: <strong class="hcs-queue-count"><?= (int) HCS_QUEUE::count() ?></strong>.</span>
 </p>
