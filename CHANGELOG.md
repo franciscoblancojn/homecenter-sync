@@ -4,6 +4,19 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.5.3] - 2026-12-04
+
+### ✨ Añadido
+- 🧪 «Consultar estado remoto» incluye el **motivo del rechazo de calidad** (GetQcStatus) de cada SKU, si Seller Center lo devuelve.
+
+### 🔧 Cambiado
+- 🏷️ Las variaciones se envían con el **nombre y la descripción del producto padre** (antes «… - 28», «… - 34»): Homecenter usa un nombre por familia y la talla ya va en `Variation`.
+
+### 🐛 Corregido
+- 👪 Si la variación principal de una familia (la del ParentSku) no pasa la validación, sus hermanas nuevas no se crean en ese envío: Homecenter no permite cambiar el ParentSku después y las dejaba como otra familia.
+- 🖼️ «Consultar estado remoto» olvida la huella de imágenes si el producto ya no existe en Homecenter (p. ej. eliminado en Seller Center) o si allá no tiene imágenes: al recrearlo o actualizarlo se vuelven a enviar. Si no existe, también limpia el feed, el QC y el último error para que el siguiente envío sea ProductCreate.
+- 🔂 Freno al reintento automático: si un SKU rebota de «already used» a «not found» (o al revés), no se reenvía otra vez y queda con un error que explica que el SKU puede estar reservado en Homecenter.
+
 ## [1.5.2] - 2026-12-04
 
 ### 🐛 Corregido

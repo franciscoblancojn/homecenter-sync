@@ -462,10 +462,16 @@ class HCS_PRODUCT
 
         $tax = '' !== (string) $meta['tax'] ? $meta['tax'] : $config['default_tax'];
         $condition = '' !== (string) $meta['condition'] ? $meta['condition'] : $config['default_condition'];
-        $name = trim((string) $product->get_name());
+        // Las variaciones van con el nombre del producto padre: WooCommerce les
+        // agrega la talla («… - 28») y Homecenter usa un nombre por familia; la
+        // talla ya va en «Variation».
+        $name = trim((string) ($parent ? $parent->get_name() : $product->get_name()));
         $description = trim((string) $product->get_description());
+        if ('' === $description && $parent) {
+            $description = trim((string) $parent->get_description());
+        }
         if ('' === $description) {
-            $description = trim((string) $product->get_short_description());
+            $description = trim((string) ($parent ? $parent->get_short_description() : $product->get_short_description()));
         }
         if ('' === $description) {
             $description = $name;
@@ -607,6 +613,24 @@ class HCS_PRODUCT
             $ids[] = (int) $id;
             $skus[] = $payload['sku'];
         }
+
+        // ParentSku no se puede cambiar después de crear: si la variación principal
+        // de una familia no pasó la validación, sus hermanas nuevas esperan; si no,
+        // Homecenter las crearía como otra familia (una por cada envío).
+        foreach ($ids as $i => $id) {
+            if (!isset($actions[$id]) || 'create' !== $actions[$id]) {
+                continue;
+            }
+            $parent_id = self::parentId($id);
+            $main = $parent_id ? self::parentVariationId($parent_id) : 0;
+            if ($main && $main !== (int) $id && isset($errors[$main]) && !self::isPublished($main)) {
+                $errors[$id] = 'Espera a la variación principal (ID ' . $main . '), que no pasó la validación: ' . $errors[$main];
+                unset($parts[$i], $ids[$i], $skus[$i]);
+            }
+        }
+        $parts = array_values($parts);
+        $ids = array_values($ids);
+        $skus = array_values($skus);
 
         return [
             'ok' => !empty($parts),
@@ -751,12 +775,17 @@ class HCS_PRODUCT
         $patch = [
             'remote_price' => (string) ($unit['Price'] ?? ''),
             'remote_stock' => (string) ($unit['Stock'] ?? ''),
-            'remote_qc' => (string) ($node['QCStatus'] ?? ''),
+            'remote_qc' => is_string($node['QCStatus'] ?? null) ? $node['QCStatus'] : '',
             'remote_published' => $published ? 1 : 0,
             'remote_status' => 'active' === $status ? 'published' : 'inactive',
             'last_sync' => current_time('mysql'),
             'last_error' => '',
         ];
+        // Homecenter no tiene imágenes del producto: se olvida la huella para que la
+        // próxima sincronización las vuelva a enviar.
+        if (empty($node['MainImage']) && empty($node['Images'])) {
+            $patch['images_hash'] = '';
+        }
         self::patchHcs($id, $patch);
     }
 

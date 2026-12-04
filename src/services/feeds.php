@@ -9,6 +9,11 @@
  */
 class HCS_FEEDS
 {
+    const RETRY_UPDATE = 'Ya existía en Homecenter; se reenvía como actualización.';
+    const RETRY_CREATE = 'No existía en Homecenter; se reenvía como creación.';
+    // Marca del reintento automático pendiente (no se borra al enviar el feed).
+    const RETRY_META = HCS_META . 'auto_retry';
+
     /**
      * @return array{ok:bool,checked:int,finished:int,message:string}
      */
@@ -83,6 +88,10 @@ class HCS_FEEDS
                 if ('remove' === $mode) {
                     continue;
                 }
+                // La marca de reintento vale para un solo resultado: se lee y se borra;
+                // solo se vuelve a poner si este resultado reencola el producto.
+                $bounced = '' !== (string) get_post_meta($id, self::RETRY_META, true);
+                delete_post_meta($id, self::RETRY_META);
                 $sku = $per_record ? (string) $skus[$i] : '';
                 $failed_here = $per_record ? isset($by_sku[$sku]) : $has_failure;
                 if ($failed_here) {
@@ -92,19 +101,26 @@ class HCS_FEEDS
                         'last_error' => $own ? $own : 'El feed terminó con error.',
                         'last_sync' => current_time('mysql'),
                     ];
-                    if ($per_record && self::alreadyExists($own)) {
+                    // Un solo reintento automático por dirección: si ya se intentó lo
+                    // contrario (create ↔ update) el SKU está bloqueado en Seller Center
+                    // (p. ej. reservado tras eliminarlo) y reenviar haría un bucle.
+                    if ($per_record && $bounced && (self::alreadyExists($own) || false !== stripos($own, 'not found'))) {
+                        $patch['last_error'] = 'Homecenter dice que el SKU ya existe pero no lo encuentra al actualizarlo (puede estar reservado tras eliminarlo). Cambia el SellerSku en la caja Homecenter del producto o consulta a soporte. Detalle: ' . $own;
+                    } elseif ($per_record && self::alreadyExists($own)) {
                         // El SKU ya está en Seller Center (de un envío anterior):
                         // se reenvía como ProductUpdate.
                         $patch['remote_published'] = 1;
                         $patch['remote_status'] = 'queued';
-                        $patch['last_error'] = 'Ya existía en Homecenter; se reenvía como actualización.';
+                        $patch['last_error'] = self::RETRY_UPDATE;
+                        update_post_meta($id, self::RETRY_META, 'update');
                         $requeue[] = (int) $id;
                     } elseif ($per_record && 'update' === $mode && false !== stripos($own, 'not found')) {
                         // Se actualizó un SKU que no existe en Seller Center: se
                         // reenvía como ProductCreate.
                         $patch['remote_published'] = 0;
                         $patch['remote_status'] = 'queued';
-                        $patch['last_error'] = 'No existía en Homecenter; se reenvía como creación.';
+                        $patch['last_error'] = self::RETRY_CREATE;
+                        update_post_meta($id, self::RETRY_META, 'create');
                         $requeue[] = (int) $id;
                     } elseif ('create' === $mode || false !== stripos($own, 'not found')) {
                         // Si el SKU no llegó a crearse en Seller Center, el próximo

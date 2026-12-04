@@ -372,4 +372,63 @@ class HCS_API
 
         return ['ok' => true, 'error' => '', 'products' => $products, 'raw' => $raw];
     }
+
+    /**
+     * Estado de control de calidad por SKU con el motivo de rechazo (GetQcStatus).
+     *
+     * @param string[] $skus
+     * @return array{ok:bool,error:string,items:array<string,array{status:string,reason:string}>,raw:string[]}
+     */
+    public static function getQcStatus($skus)
+    {
+        $skus = array_values(array_unique(array_filter(array_map('strval', (array) $skus))));
+        $items = [];
+        $raw = [];
+        foreach (array_chunk($skus, 100) as $chunk) {
+            $result = self::request('GetQcStatus', '', [
+                'SkuSellerList' => wp_json_encode(array_values($chunk)),
+                'Limit' => 100,
+            ]);
+            $raw[] = (string) ($result['raw'] ?? '');
+            if (!$result['ok']) {
+                return ['ok' => false, 'error' => $result['error'], 'items' => $items, 'raw' => $raw];
+            }
+            self::collectQc($result['body'], $items);
+        }
+
+        return ['ok' => true, 'error' => '', 'items' => $items, 'raw' => $raw];
+    }
+
+    /**
+     * Busca en la respuesta los nodos con SellerSku/SellerSKU y su estado/motivo
+     * (la estructura exacta varía entre versiones de la API).
+     */
+    private static function collectQc($node, &$items)
+    {
+        if (!is_array($node)) {
+            return;
+        }
+        $sku = $node['SellerSKU'] ?? ($node['SellerSku'] ?? null);
+        if (is_string($sku) && '' !== $sku) {
+            $reason = $node['Reason'] ?? ($node['Reasons'] ?? '');
+            if (is_array($reason)) {
+                $flat = [];
+                array_walk_recursive($reason, function ($v) use (&$flat) {
+                    if (is_scalar($v) && '' !== trim((string) $v)) {
+                        $flat[] = trim((string) $v);
+                    }
+                });
+                $reason = implode(' · ', $flat);
+            }
+            $items[$sku] = [
+                'status' => is_string($node['Status'] ?? null) ? $node['Status'] : '',
+                'reason' => (string) $reason,
+            ];
+
+            return;
+        }
+        foreach ($node as $child) {
+            self::collectQc($child, $items);
+        }
+    }
 }

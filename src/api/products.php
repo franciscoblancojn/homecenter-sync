@@ -122,14 +122,27 @@ class HCS_API_PRODUCTS
             wp_send_json_error($result['error']);
         }
 
+        // Motivo del rechazo de calidad (si la API lo da; no bloquea la consulta).
+        $qc = HCS_API::getQcStatus(array_values($items));
+
         $found = 0;
         $lines = [];
         foreach ($items as $id => $sku) {
-            $lines[] = self::remoteLine($sku, $result['products'][$sku] ?? null);
+            $line = self::remoteLine($sku, $result['products'][$sku] ?? null);
+            if (!empty($qc['items'][$sku]['reason'])) {
+                $line .= "\n    motivo QC: " . $qc['items'][$sku]['reason'];
+            }
+            $lines[] = $line;
             if (!isset($result['products'][$sku])) {
+                // Ya no existe en Homecenter (p. ej. se eliminó en Seller Center): el
+                // próximo envío es ProductCreate y las imágenes se vuelven a enviar.
                 HCS_PRODUCT::patchHcs($id, [
                     'remote_status' => '',
                     'remote_published' => 0,
+                    'remote_qc' => '',
+                    'images_hash' => '',
+                    'feed_id' => '',
+                    'last_error' => '',
                     'last_sync' => current_time('mysql'),
                 ]);
                 continue;
@@ -142,7 +155,9 @@ class HCS_API_PRODUCTS
         wp_send_json_success([
             'message' => 'Estado remoto actualizado: ' . $found . ' de ' . count($items) . ' encontrado(s) en Homecenter.',
             'detail' => "=== Homecenter (GetProducts) · plugin " . HCS_get_version() . " ===\n" . implode("\n", $lines)
-                . "\n\n=== Respuesta completa ===\n" . implode("\n\n", $result['raw'] ?? []),
+                . ($qc['ok'] ? '' : "\n\nGetQcStatus: " . $qc['error'])
+                . "\n\n=== Respuesta completa ===\n" . implode("\n\n", $result['raw'] ?? [])
+                . "\n\n=== GetQcStatus ===\n" . implode("\n\n", $qc['raw'] ?? []),
         ]);
     }
 
