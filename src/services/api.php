@@ -349,7 +349,9 @@ class HCS_API
         foreach (array_chunk($skus, 100) as $chunk) {
             $result = self::request('GetProducts', '', [
                 'Filter' => 'all',
-                'SkuSellerList' => implode(',', $chunk),
+                // Seller Center espera un arreglo JSON (["SKU1","SKU2"]); separado por
+                // comas responde «E070: You have corrupt data in your sku seller list».
+                'SkuSellerList' => wp_json_encode(array_values($chunk)),
                 'Limit' => 100,
             ]);
             $raw[] = (string) ($result['raw'] ?? '');

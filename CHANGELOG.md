@@ -4,6 +4,11 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.5.2] - 2026-12-04
+
+### 🐛 Corregido
+- 🧾 «Consultar estado remoto» fallaba con «E070: You have corrupt data in your sku seller list»: `SkuSellerList` se envía como arreglo JSON, como pide Seller Center.
+
 ## [1.5.1] - 2026-12-04
 
 ### ✨ Añadido
