@@ -343,6 +343,7 @@ class HCS_API
         }
 
         $products = [];
+        $raw = [];
         // La API recibe como máximo 100 SKU por consulta: se pagina para no
         // dejar fuera (ni marcar como inexistentes) los productos restantes.
         foreach (array_chunk($skus, 100) as $chunk) {
@@ -351,8 +352,9 @@ class HCS_API
                 'SkuSellerList' => implode(',', $chunk),
                 'Limit' => 100,
             ]);
+            $raw[] = (string) ($result['raw'] ?? '');
             if (!$result['ok']) {
-                return ['ok' => false, 'error' => $result['error'], 'products' => []];
+                return ['ok' => false, 'error' => $result['error'], 'products' => [], 'raw' => $raw];
             }
             $nodes = $result['body']['Products']['Product'] ?? [];
             foreach (self::listOf($nodes) as $node) {
@@ -366,6 +368,6 @@ class HCS_API
             }
         }
 
-        return ['ok' => true, 'error' => '', 'products' => $products];
+        return ['ok' => true, 'error' => '', 'products' => $products, 'raw' => $raw];
     }
 }

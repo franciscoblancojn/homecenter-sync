@@ -123,7 +123,9 @@ class HCS_API_PRODUCTS
         }
 
         $found = 0;
+        $lines = [];
         foreach ($items as $id => $sku) {
+            $lines[] = self::remoteLine($sku, $result['products'][$sku] ?? null);
             if (!isset($result['products'][$sku])) {
                 HCS_PRODUCT::patchHcs($id, [
                     'remote_status' => '',
@@ -139,7 +141,40 @@ class HCS_API_PRODUCTS
         HCS_LOG_SERVICE::add('consultar_remoto', ['ids' => array_keys($items), 'found' => $found]);
         wp_send_json_success([
             'message' => 'Estado remoto actualizado: ' . $found . ' de ' . count($items) . ' encontrado(s) en Homecenter.',
+            'detail' => "=== Homecenter (GetProducts) · plugin " . HCS_get_version() . " ===\n" . implode("\n", $lines)
+                . "\n\n=== Respuesta completa ===\n" . implode("\n\n", $result['raw'] ?? []),
         ]);
+    }
+
+    /**
+     * Resumen de un producto remoto: estado, QC, stock, precio e imágenes.
+     */
+    private static function remoteLine($sku, $node)
+    {
+        if (!is_array($node)) {
+            return $sku . ': NO EXISTE en Homecenter';
+        }
+        $unit = $node['BusinessUnits']['BusinessUnit'] ?? [];
+        if (isset($unit[0])) {
+            $unit = $unit[0];
+        }
+        $unit = is_array($unit) ? $unit : [];
+        $images = [];
+        if (!empty($node['MainImage']) && is_string($node['MainImage'])) {
+            $images[] = $node['MainImage'];
+        }
+        foreach (HCS_API::listOf($node['Images']['Image'] ?? []) as $image) {
+            if (is_string($image) && '' !== trim($image) && !in_array($image, $images, true)) {
+                $images[] = $image;
+            }
+        }
+
+        return $sku
+            . ' | estado: ' . (string) ($unit['Status'] ?? '?')
+            . ' | QC: ' . (is_string($node['QCStatus'] ?? null) ? $node['QCStatus'] : '?')
+            . ' | stock: ' . (string) ($unit['Stock'] ?? '?')
+            . ' | precio: ' . (string) ($unit['Price'] ?? '?') . ' / oferta ' . (is_string($unit['SpecialPrice'] ?? null) ? $unit['SpecialPrice'] : '-')
+            . ' | imágenes: ' . count($images) . ($images ? ' (' . implode(', ', $images) . ')' : '');
     }
 }
 

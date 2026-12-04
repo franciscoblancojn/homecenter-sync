@@ -123,7 +123,16 @@ jQuery(function ($) {
                 if (ok && res.data && typeof res.data.pending !== 'undefined') {
                     $('.hcs-queue-count, #hcs-queue-count').text(res.data.pending);
                 }
-                if (ok) {
+                if (ok && res.data && res.data.detail) {
+                    // Consultar en Homecenter: se muestra lo que hay allá (sin recargar) para copiarlo.
+                    $('#hcs-remote-detail').remove();
+                    var $box = $('<div id="hcs-remote-detail" class="hcs-remote-detail"></div>');
+                    $box.append($('<p></p>')
+                        .append($('<button type="button" class="button button-primary hcs-copy-btn" data-target="hcs-remote-pre">Copiar resultado</button>'))
+                        .append(' <span class="hcs-copy-message hcs-inline-message"></span>'));
+                    $box.append($('<pre id="hcs-remote-pre" class="hcs-feed-pre"></pre>').text(res.data.detail));
+                    $msg.after($box);
+                } else if (ok) {
                     window.setTimeout(function () { window.location.reload(); }, 900);
                 }
             }).fail(function () {

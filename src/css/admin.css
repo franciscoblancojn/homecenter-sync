@@ -83,6 +83,8 @@
 .hcs-badge--feed-error { background: #f8d7da; color: #b32d2e; }
 .hcs-feed-filter { float: none; margin: 8px 0; }
 .hcs-feed-detail-row td { background: #f6f7f7; }
+.hcs-remote-detail { margin: 8px 0 12px; }
+.hcs-remote-detail .hcs-feed-pre { max-height: 420px; }
 .hcs-feed-detail-bar { margin: 0 0 8px; }
 .hcs-feed-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .hcs-feed-pre {

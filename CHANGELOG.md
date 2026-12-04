@@ -4,6 +4,11 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.5.1] - 2026-12-04
+
+### ✨ Añadido
+- 🔍 «Consultar estado remoto» (pestaña Productos) muestra, sin recargar, lo que tiene Homecenter de cada SKU: estado, QC, stock, precio, oferta e **imágenes** (cantidad y URL), más la respuesta completa de GetProducts, con botón para copiar.
+
 ## [1.5.0] - 2026-12-04
 
 ### ✨ Añadido
