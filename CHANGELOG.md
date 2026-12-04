@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.4.1] - 2026-12-03
+
+### 🐛 Corregido
+- 🏷️ **SellerSku** de menos de 3 caracteres (p. ej. variaciones con SKU «28» en WooCommerce): Seller Center los rechaza con «'28' tiene menos de 3 caracteres». Ahora se envían como SKU del padre + «-» + SKU («JEA-001-28») o, si el padre no tiene SKU, prefijo + ID. El ParentSku del grupo se recalcula solo. Validación antes de enviar si el SKU sigue siendo corto.
+- 🔤 Los errores de Seller Center se muestran sin entidades HTML («'28'» en lugar de «&#039;28&#039;»).
+
 ## [1.4.0] - 2026-12-03
 
 ### ✨ Añadido

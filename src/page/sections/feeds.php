@@ -88,7 +88,7 @@ $hcs_feed_filters = [
                 <td>
                     <?php if (!empty($feed['errors']) && is_array($feed['errors'])) : ?>
                         <?php foreach ($feed['errors'] as $error) : ?>
-                            <div class="hcs-error"><?= esc_html($error) ?></div>
+                            <div class="hcs-error"><?= esc_html(html_entity_decode((string) $error, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?></div>
                         <?php endforeach; ?>
                     <?php else : ?>
                         <span class="hcs-muted">—</span>

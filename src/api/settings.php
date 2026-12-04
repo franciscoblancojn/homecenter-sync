@@ -120,7 +120,7 @@ class HCS_API_SETTINGS
         unset($info['errors']);
         $all = "=== Feed " . $feed_id . " · plugin " . self::version() . " ===\n"
             . wp_json_encode($info, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n"
-            . "=== Errores ===\n" . ($feed['errors'] ? implode("\n", (array) $feed['errors']) : '—') . "\n\n"
+            . "=== Errores ===\n" . ($feed['errors'] ? html_entity_decode(implode("\n", (array) $feed['errors']), ENT_QUOTES | ENT_HTML5, 'UTF-8') : '—') . "\n\n"
             . "=== Enviado (" . ($feed['action'] ?? '') . ") ===\n" . ('' !== $request ? $request : $none) . "\n\n"
             . "=== Respuesta al envío ===\n" . ('' !== $response ? $response : $none) . "\n\n"
             . "=== Respuesta de FeedStatus ===\n" . ('' !== $status ? $status : '—');

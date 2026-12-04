@@ -162,7 +162,8 @@ class HCS_FEEDS
                 continue;
             }
             $code = trim((string) ($error['Code'] ?? ''));
-            $text = trim((string) ($error['Message'] ?? ''));
+            // Seller Center escapa las comillas dos veces («&amp;#039;28&amp;#039;»).
+            $text = trim(html_entity_decode((string) ($error['Message'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             $text = ('' !== $code && '0' !== $code ? $code . ' ' : '') . $text;
             $sku = trim((string) ($error['SellerSku'] ?? ''));
             if ('' === $sku && preg_match("/SKU '([^']+)'/i", $text, $m)) {

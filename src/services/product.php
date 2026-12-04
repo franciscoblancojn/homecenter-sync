@@ -124,6 +124,11 @@ class HCS_PRODUCT
 
     /**
      * SellerSku del producto o variación (SKU de WooCommerce o uno generado).
+     *
+     * Seller Center exige al menos MIN_VARIATION (3) caracteres. Un SKU más
+     * corto (p. ej. una variación con SKU «28») nunca pudo crearse allá, así que
+     * se reemplaza sin riesgo: SKU del padre + «-» + SKU («JEA-001-28») o, si el
+     * padre no tiene SKU, prefijo + ID.
      */
     public static function sellerSku($product)
     {
@@ -131,17 +136,24 @@ class HCS_PRODUCT
         if (!$product) {
             return '';
         }
-        $own = get_post_meta($product->get_id(), HCS_META . 'seller_sku', true);
+        $own = trim(sanitize_text_field((string) get_post_meta($product->get_id(), HCS_META . 'seller_sku', true)));
         if ('' !== $own) {
-            return sanitize_text_field($own);
+            return $own;
         }
-        $sku = (string) $product->get_sku('edit');
-        if ('' !== trim($sku)) {
-            return trim($sku);
+        $sku = trim((string) $product->get_sku('edit'));
+        if ('' !== $sku && self::length($sku) >= self::MIN_VARIATION) {
+            return $sku;
+        }
+        if ('' !== $sku && $product->get_parent_id()) {
+            $parent_sku = trim((string) get_post_meta($product->get_parent_id(), '_sku', true));
+            if ('' !== $parent_sku) {
+                return $parent_sku . '-' . $sku;
+            }
         }
         $config = self::config();
+        $prefix = '' !== (string) $config['sku_prefix'] ? (string) $config['sku_prefix'] : 'SKU-';
 
-        return $config['sku_prefix'] . $product->get_id();
+        return $prefix . $product->get_id();
     }
 
     /**
@@ -389,6 +401,9 @@ class HCS_PRODUCT
         $sku = self::sellerSku($product);
         if ('' === $sku) {
             return ['ok' => false, 'xml' => '', 'sku' => '', 'error' => 'Sin SKU.'];
+        }
+        if (self::length($sku) < self::MIN_VARIATION) {
+            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'El SKU de Homecenter «' . $sku . '» es muy corto: Seller Center pide al menos ' . self::MIN_VARIATION . ' caracteres.'];
         }
 
         if ('deactivate' === $action) {
