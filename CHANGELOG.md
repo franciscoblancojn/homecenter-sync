@@ -4,6 +4,14 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.3.0] - 2026-12-03
+
+### ✨ Añadido
+- 🔎 Filtro por estado en la pestaña Feeds: Todos, En proceso, Finalizados y Con error (con el conteo de cada uno).
+
+### 🔧 Cambiado
+- 🚦 Un feed que Seller Center da como «Finished» pero con registros fallidos se muestra como **Error** (con la nota «Seller Center: Finished»). Los estados se muestran en español: En cola, Procesando, Finalizado, Error, Cancelado.
+
 ## [1.2.0] - 2026-12-03
 
 ### ✨ Añadido

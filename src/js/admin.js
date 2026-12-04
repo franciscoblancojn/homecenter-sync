@@ -161,6 +161,19 @@ jQuery(function ($) {
         });
     }
     // Tutorial / Límites: copia el texto de data-target como texto plano.
+    // Filtro de feeds por estado (pestaña Feeds).
+    $(document).on('click', '.hcs-feed-filter a', function (e) {
+        e.preventDefault();
+        var state = $(this).data('state');
+        var $rows = $('.hcs-feeds-table tbody tr[data-state]');
+        $('.hcs-feed-filter a').removeClass('current');
+        $(this).addClass('current');
+        $rows.each(function () {
+            $(this).toggle(state === 'all' || $(this).data('state') === state);
+        });
+        $('.hcs-feed-empty').prop('hidden', $rows.filter(':visible').length > 0 || !$rows.length);
+    });
+
     $(document).on('click', '.hcs-copy-btn', function (e) {
         e.preventDefault();
         var el = document.getElementById($(this).data('target'));

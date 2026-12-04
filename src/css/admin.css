@@ -78,6 +78,10 @@
 .hcs-badge--Canceled { background: #f8d7da; color: #b32d2e; }
 .hcs-badge--partial { background: #e6f0fa; color: #135e96; }
 .hcs-badge--Finished { background: #dff2e1; color: #007017; }
+.hcs-badge--feed-pending { background: #fcf0d6; color: #8a6116; }
+.hcs-badge--feed-finished { background: #dff2e1; color: #007017; }
+.hcs-badge--feed-error { background: #f8d7da; color: #b32d2e; }
+.hcs-feed-filter { float: none; margin: 8px 0; }
 .hcs-pre {
 	margin: 0;
 	max-width: 520px;
