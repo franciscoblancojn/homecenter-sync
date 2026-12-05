@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.8.2] - 2026-12-05
+
+### Corregido
+
+- Productos nuevos rechazados con «Images Missing» aunque sus imágenes sí llegaran: el control de calidad automático de Homecenter los revisa al crearlos, antes del feed de imágenes, y no vuelve a revisarlos solo. Ahora, al terminar un feed de imágenes sin errores, el plugin consulta `GetQcStatus` y reenvía como `ProductUpdate` solo los rechazados por imágenes (una vez por cada juego de imágenes, sin bucles). «Consultar estado remoto» en Productos también los arregla: si el producto ya tiene imágenes en Homecenter lo encola para actualizar, y si no, reenvía sus imágenes (y después se actualiza solo). Probado a mano: un producto variable con 10 variaciones pasó de rechazado a aprobado tras el reenvío.
+
 ## [1.8.1] - 2026-12-05
 
 ### Agregado

@@ -177,6 +177,8 @@ class HCS_API_PRODUCTS
 
         $found = 0;
         $lines = [];
+        $fix_update = []; // rechazados por imágenes que ya las tienen: reenviar para nueva revisión
+        $fix_images = []; // rechazados por imágenes que no las tienen: reenviar imágenes
         foreach ($items as $id => $sku) {
             $line = self::remoteLine($sku, $result['products'][$sku] ?? null);
             if (!empty($qc['items'][$sku]['reason'])) {
@@ -199,11 +201,39 @@ class HCS_API_PRODUCTS
             }
             HCS_PRODUCT::applyRemote($id, $result['products'][$sku]);
             $found++;
+            $qc_item = $qc['items'][$sku] ?? null;
+            if ($qc_item && 'rejected' === strtolower((string) $qc_item['status']) && false !== stripos((string) $qc_item['reason'], 'image')) {
+                if ('' !== trim((string) ($result['products'][$sku]['MainImage'] ?? ''))) {
+                    $fix_update[] = (int) $id;
+                } else {
+                    $fix_images[] = (int) $id;
+                }
+            }
+        }
+
+        // Rechazados con «Images Missing»: el control de calidad corrió antes de que
+        // llegaran las imágenes. Con imágenes en Homecenter basta un ProductUpdate; sin
+        // ellas se reenvían las imágenes y, al terminar ese feed, el reenvío es automático.
+        $fixed = '';
+        if ($fix_update) {
+            HCS_QUEUE::add($fix_update, 'qc_images');
+            $fixed .= ' ' . count($fix_update) . ' rechazado(s) por imágenes que ya las tienen: encolados para actualizar y que Homecenter los revise de nuevo.';
+        }
+        if ($fix_images) {
+            foreach ($fix_images as $id) {
+                HCS_PRODUCT::patchHcs($id, ['images_hash' => '']);
+                delete_post_meta($id, HCS_FEEDS::QC_RETRY_META); // que el reenvío automático vuelva a aplicar
+            }
+            HCS_QUEUE::addImages($fix_images);
+            $fixed .= ' ' . count($fix_images) . ' rechazado(s) sin imágenes en Homecenter: imágenes encoladas; al llegar se actualizan solos.';
+        }
+        if ($fixed) {
+            HCS_LOG_SERVICE::add('qc_reenvio_imagenes', ['update' => $fix_update, 'images' => $fix_images, 'origen' => 'consultar_remoto']);
         }
 
         HCS_LOG_SERVICE::add('consultar_remoto', ['ids' => array_keys($items), 'found' => $found]);
         wp_send_json_success([
-            'message' => 'Estado remoto actualizado: ' . $found . ' de ' . count($items) . ' encontrado(s) en Homecenter.',
+            'message' => 'Estado remoto actualizado: ' . $found . ' de ' . count($items) . ' encontrado(s) en Homecenter.' . $fixed,
             'detail' => "=== Homecenter (GetProducts) · plugin " . HCS_get_version() . " ===\n" . implode("\n", $lines)
                 . ($qc['ok'] ? '' : "\n\nGetQcStatus: " . $qc['error'])
                 . "\n\n=== Respuesta completa ===\n" . implode("\n\n", $result['raw'] ?? [])

@@ -39,6 +39,7 @@
         <h3>4. Revisión de calidad de Falabella</h3>
         <ul>
             <li>Aunque el feed termine bien (<em>Finished</em>), el producto pasa por el <strong>control de calidad</strong> de Falabella antes de verse en la tienda. Puede tardar horas o días hábiles.</li>
+            <li>El control de calidad automático revisa el producto apenas se crea, antes de que lleguen sus imágenes (van en otro feed), y lo rechaza con «Images Missing». Al terminar el feed de imágenes, el plugin consulta el estado y reenvía como actualización solo los rechazados por imágenes (una vez por cada juego de imágenes); con eso Homecenter lo vuelve a revisar. Para los que ya estaban rechazados, usa «Consultar estado remoto» en la pestaña Productos: los rechazados por imágenes se encolan para arreglarse solos.</li>
             <li>El estado de esa revisión se ve en Seller Center → <strong>☰ → Productos</strong>. Si lo rechazan, allí aparece el motivo.</li>
         </ul>
 

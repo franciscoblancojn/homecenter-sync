@@ -13,6 +13,8 @@ class HCS_FEEDS
     const RETRY_CREATE = 'No existía en Homecenter; se reenvía como creación.';
     // Marca del reintento automático pendiente (no se borra al enviar el feed).
     const RETRY_META = HCS_META . 'auto_retry';
+    // Huella de imágenes con la que ya se reenvió el producto por un rechazo «Images Missing».
+    const QC_RETRY_META = HCS_META . 'qc_image_retry';
 
     /**
      * @return array{ok:bool,checked:int,finished:int,message:string}
@@ -71,6 +73,8 @@ class HCS_FEEDS
                             'last_error' => 'Imágenes: ' . ($message ? $message : 'el feed terminó con error.'),
                         ]);
                     }
+                } else {
+                    self::requeueImageRejected($ids);
                 }
                 continue;
             }
@@ -163,6 +167,53 @@ class HCS_FEEDS
         }
 
         return $out;
+    }
+
+    /**
+     * El control de calidad automático de Homecenter revisa el producto apenas se crea,
+     * antes de que lleguen sus imágenes (van en otro feed), y lo rechaza con
+     * «Images Missing». No lo vuelve a revisar solo: hace falta un ProductUpdate.
+     * Tras un feed de imágenes correcto se consulta GetQcStatus (lectura) y se
+     * reencolan solo los rechazados por imágenes, una vez por cada huella de imágenes.
+     *
+     * @param int[] $ids
+     * @return int[] Productos reencolados.
+     */
+    public static function requeueImageRejected($ids)
+    {
+        $by_sku = [];
+        foreach ((array) $ids as $id) {
+            $sku = HCS_PRODUCT::sellerSku((int) $id);
+            if ('' !== $sku) {
+                $by_sku[$sku] = (int) $id;
+            }
+        }
+        if (!$by_sku) {
+            return [];
+        }
+        $qc = HCS_API::getQcStatus(array_keys($by_sku));
+        if (!$qc['ok']) {
+            return [];
+        }
+        $requeue = [];
+        foreach ($qc['items'] as $sku => $item) {
+            $id = $by_sku[$sku] ?? 0;
+            if (!$id || 'rejected' !== strtolower((string) $item['status']) || false === stripos((string) $item['reason'], 'image')) {
+                continue;
+            }
+            $hash = (string) HCS_PRODUCT::meta($id)['images_hash'];
+            if ('' === $hash || $hash === (string) get_post_meta($id, self::QC_RETRY_META, true)) {
+                continue; // ya se reenvió con estas mismas imágenes
+            }
+            update_post_meta($id, self::QC_RETRY_META, $hash);
+            $requeue[] = $id;
+        }
+        if ($requeue) {
+            HCS_QUEUE::add($requeue, 'qc_images');
+            HCS_LOG_SERVICE::add('qc_reenvio_imagenes', ['ids' => $requeue]);
+        }
+
+        return $requeue;
     }
 
     /**
