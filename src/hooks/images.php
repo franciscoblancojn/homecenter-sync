@@ -49,44 +49,47 @@ class HCS_HOOK_IMAGES
         $file = (string) get_attached_file($id);
         $seed = $file && file_exists($file) ? filemtime($file) . '|' . filesize($file) : (string) $id;
 
-        return substr(md5($seed . '|v1'), 0, 6);
+        return substr(md5($seed . '|v2'), 0, 6);
     }
 
     /**
-     * ID del adjunto pedido: /hcs-image/<ID>-… o ?hcs_image=<ID>.jpg. 0 si la petición no es nuestra.
+     * Adjunto y SKU pedidos: /hcs-image/<ID>-<huella>-<SKU>.jpg o ?hcs_image=<ID>.jpg.
+     *
+     * @return array{0:int,1:string} [0, ''] si la petición no es nuestra.
      */
-    private static function requestedId()
+    private static function requested()
     {
         if (!empty($_GET[self::PARAM])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            return absint($_GET[self::PARAM]); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return [absint($_GET[self::PARAM]), '']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         }
         $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
         $home = rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
         if ('' !== $home && 0 === strpos($path, $home)) {
             $path = substr($path, strlen($home));
         }
-        if (preg_match('#^/' . self::PATH . '/(\d+)(?:-[A-Za-z0-9_-]*)?\.jpg$#', $path, $m)) {
-            return absint($m[1]);
+        if (preg_match('#^/' . self::PATH . '/(\d+)(?:-([0-9a-f]{6})(?:-([A-Za-z0-9_-]+))?)?\.jpg$#', $path, $m)) {
+            return [absint($m[1]), (string) ($m[3] ?? '')];
         }
 
-        return 0;
+        return [0, ''];
     }
 
     /**
      * Deja en la pestaña Registro quién descargó la imagen (para saber si Seller
      * Center la pidió). Una entrada por imagen y cliente cada minuto.
      */
-    private static function logHit($id, $mime, $bytes, $clean)
+    private static function logHit($id, $mime, $bytes, $clean, $sku = '')
     {
         $ua = substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 200);
         $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '')));
-        $key = 'hcs_img_' . md5($id . '|' . $ua . '|' . $ip);
+        $key = 'hcs_img_' . md5($id . '|' . $sku . '|' . $ua . '|' . $ip);
         if (get_transient($key)) {
             return;
         }
         set_transient($key, 1, MINUTE_IN_SECONDS);
         HCS_LOG_SERVICE::add('imagen_descargada', [
             'id' => (int) $id,
+            'sku' => (string) $sku,
             'mime' => $mime,
             'bytes' => (int) $bytes,
             'limpia' => $clean ? 1 : 0,
@@ -102,16 +105,22 @@ class HCS_HOOK_IMAGES
      * GD escribe JFIF y no copia EXIF/XMP. Fondo blanco para transparencias; aplica
      * la orientación EXIF; reduce a 2000 px y amplía a 500 px (límites de Seller Center).
      *
+     * Con $sku, el archivo es distinto en bytes para cada SKU (comentario con el SKU y un
+     * bloque de 8×8 px de la esquina 2 niveles más oscuro, invisible): Seller Center no asigna a otro SKU una
+     * imagen idéntica a la que ya tiene otro, y las variaciones suelen compartir foto.
+     *
      * @return string Ruta del JPG o '' si GD no está disponible o falla.
      */
-    public static function clean($id, $source)
+    public static function clean($id, $source, $sku = '')
     {
         if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
             return '';
         }
         $uploads = wp_get_upload_dir();
         $dir = trailingslashit($uploads['basedir']) . 'hcs-images';
-        $target = $dir . '/' . (int) $id . '-' . substr(md5(filemtime($source) . '|' . filesize($source) . '|v1'), 0, 10) . '.jpg';
+        $sku = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $sku);
+        $hash = substr(md5(filemtime($source) . '|' . filesize($source) . '|v1'), 0, 10);
+        $target = $dir . '/' . (int) $id . '-' . $hash . ('' !== $sku ? '-' . $sku : '') . '.jpg';
         if (is_readable($target)) {
             return $target;
         }
@@ -148,19 +157,56 @@ class HCS_HOOK_IMAGES
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
         imagedestroy($src);
         imageinterlace($dst, false);
-        // Archivos viejos de este adjunto.
+        if ('' !== $sku) {
+            // Un bloque JPEG (8×8) de la zona superior izquierda, 2 niveles más oscuro
+            // (o más claro si es negro), elegido según el SKU: invisible y sobrevive a la compresión.
+            $crc = crc32($sku);
+            $bx = 8 * ($crc % max(1, min(6, intdiv($nw, 8))));
+            $by = 8 * (($crc >> 8) % max(1, min(6, intdiv($nh, 8))));
+            for ($x = $bx; $x < min($nw, $bx + 8); $x++) {
+                for ($y = $by; $y < min($nh, $by + 8); $y++) {
+                    $rgb = imagecolorat($dst, $x, $y);
+                    $c = [($rgb >> 16) & 0xFF, ($rgb >> 8) & 0xFF, $rgb & 0xFF];
+                    foreach ($c as $i => $v) {
+                        $c[$i] = $v >= 2 ? $v - 2 : $v + 2;
+                    }
+                    imagesetpixel($dst, $x, $y, imagecolorallocate($dst, $c[0], $c[1], $c[2]));
+                }
+            }
+        }
+        // Archivos viejos de este adjunto (otra versión del original).
         foreach ((array) glob($dir . '/' . (int) $id . '-*.jpg') as $old) {
-            @unlink($old); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            if (false === strpos(basename($old), '-' . $hash)) {
+                @unlink($old); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            }
         }
         $ok = imagejpeg($dst, $target, 90);
         imagedestroy($dst);
+        if ($ok && '' !== $sku) {
+            self::comment($target, 'hcs:' . $sku);
+        }
 
         return $ok && is_readable($target) ? $target : '';
     }
 
+    /**
+     * Inserta un segmento COM tras la cabecera JFIF (bytes distintos por SKU).
+     */
+    private static function comment($file, $text)
+    {
+        $data = (string) file_get_contents($file);
+        if ("\xFF\xD8\xFF\xE0" !== substr($data, 0, 4)) {
+            return;
+        }
+        $pos = 4 + unpack('n', substr($data, 4, 2))[1];
+        $text = substr($text, 0, 200);
+        $segment = "\xFF\xFE" . pack('n', strlen($text) + 2) . $text;
+        file_put_contents($file, substr($data, 0, $pos) . $segment . substr($data, $pos));
+    }
+
     public static function serve()
     {
-        $id = self::requestedId();
+        list($id, $sku) = self::requested();
         if (!$id) {
             return;
         }
@@ -178,7 +224,7 @@ class HCS_HOOK_IMAGES
             exit;
         }
 
-        $clean = self::clean($id, $real);
+        $clean = self::clean($id, $real, $sku);
         if ($clean) {
             $real = $clean;
             $mime = 'image/jpeg';
@@ -187,7 +233,7 @@ class HCS_HOOK_IMAGES
             exit;
         }
 
-        self::logHit($id, $mime, filesize($real), (bool) $clean);
+        self::logHit($id, $mime, filesize($real), (bool) $clean, $sku);
         nocache_headers();
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($real));

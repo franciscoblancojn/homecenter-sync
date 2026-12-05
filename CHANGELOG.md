@@ -4,6 +4,13 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.4] - 2026-12-04
+
+### Corregido
+
+- Imágenes de variaciones que comparten foto: Seller Center no le asigna a un SKU una imagen idéntica a la que ya tiene otro SKU. Ahora el JPG entregado es distinto para cada SKU en bytes y en pixeles, sin diferencia visible: lleva un comentario con el SKU y un bloque de 8×8 px de la esquina superior izquierda 2 niveles más oscuro. Las URL cambian de huella (`v2`) para que Seller Center y el CDN no reutilicen la versión anterior.
+- El registro de descargas de imágenes anota el SKU de cada URL.
+
 ## [1.6.3] - 2026-12-04
 
 ### Corregido
