@@ -88,7 +88,6 @@ class HCS_HOOK_METABOX
         $summary = HCS_PRODUCT::summary($post->ID);
         $config = HCS_PRODUCT::config();
         $configured = HCS_USE_DATA_CONFIG::configured($config);
-        $categories = HCS_CATALOG::categories();
         $brands = HCS_CATALOG::brands();
         $seller_sku = HCS_PRODUCT::sellerSku($product);
         wp_nonce_field(self::NONCE, self::NONCE);
@@ -129,13 +128,8 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-category"><strong>Categoría Homecenter</strong></label><?= HCS_tip("Escribe y elige de la lista (categorías hoja del catálogo descargado en Ajustes → Conexión).\nVacío = la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes) o, si no hay, la categoría por defecto.") ?>
-                <input type="text" class="widefat" id="hcs-category" name="hcs[category]" value="<?= esc_attr($meta['category']) ?>" list="hcs-categories" placeholder="<?= esc_attr(self::categoryPlaceholder((int) $post->ID)) ?>">
-                <datalist id="hcs-categories">
-                    <?php foreach ($categories as $category) : ?>
-                        <option value="<?= esc_attr($category['id']) ?>"><?= esc_html($category['id'] . ' — ' . $category['path']) ?></option>
-                    <?php endforeach; ?>
-                </datalist>
+                <label for="hcs-category"><strong>Categoría Homecenter</strong></label><?= HCS_tip("Busca por nombre, ruta o ID y elige de la lista (categorías hoja del catálogo descargado en Ajustes → Conexión).\nVacío = la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes) o, si no hay, la categoría por defecto.") ?>
+                <?php HCS_category_select('hcs[category]', $meta['category'], ['id' => 'hcs-category', 'placeholder' => self::categoryPlaceholder((int) $post->ID)]); ?>
                 <span class="hcs-muted">Solo categorías hoja. Actualiza la lista en <a href="<?= esc_url(admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion')) ?>">Conexión</a>.</span>
             </p>
 

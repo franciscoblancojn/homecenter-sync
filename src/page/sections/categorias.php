@@ -50,18 +50,12 @@ $hc_label = function ($id) use ($hc_paths) {
         <span class="hcs-muted">Con equivalente: <strong><?= count($map) ?></strong> de <?= count($rows) ?>.</span>
     </p>
 
-    <datalist id="hcs-map-categories">
-        <?php foreach ($hc_paths as $id => $path) : ?>
-            <option value="<?= esc_attr($id) ?>"><?= esc_html($id . ' — ' . $path) ?></option>
-        <?php endforeach; ?>
-    </datalist>
-
     <table class="wp-list-table widefat fixed striped hcs-map-table">
         <thead>
             <tr>
                 <th>Categoría de WooCommerce</th>
                 <th style="width:90px">Productos</th>
-                <th>Categoría de Homecenter<?= HCS_tip("Escribe parte del nombre o el ID y elige de la lista (solo categorías hoja del catálogo descargado).\nVacío = usa la de la categoría madre o, si ninguna tiene, la categoría por defecto.") ?></th>
+                <th>Categoría de Homecenter<?= HCS_tip("Busca por nombre, ruta o ID (sin importar tildes; varias palabras en cualquier orden) y elige de la lista (solo categorías hoja del catálogo descargado).\nVacío = usa la de la categoría madre o, si ninguna tiene, la categoría por defecto.") ?></th>
             </tr>
         </thead>
         <tbody>
@@ -84,10 +78,8 @@ $hc_label = function ($id) use ($hc_paths) {
                     </td>
                     <td><?= (int) $term->count ?></td>
                     <td>
-                        <input type="text" class="widefat" name="hcs_map[<?= $term_id ?>]" value="<?= esc_attr($own) ?>" list="hcs-map-categories" placeholder="<?= esc_attr($placeholder) ?>">
-                        <?php if ('' !== $own && isset($hc_paths[$own])) : ?>
-                            <div class="hcs-muted"><?= esc_html($hc_paths[$own]) ?></div>
-                        <?php elseif ('' !== $own && $hc_paths) : ?>
+                        <?php HCS_category_select('hcs_map[' . $term_id . ']', $own, ['placeholder' => $placeholder]); ?>
+                        <?php if ('' !== $own && $hc_paths && !isset($hc_paths[$own])) : ?>
                             <div class="hcs-error">El ID <?= esc_html($own) ?> no está en el catálogo descargado (no es una categoría hoja o no está habilitada).</div>
                         <?php endif; ?>
                     </td>

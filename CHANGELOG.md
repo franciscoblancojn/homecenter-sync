@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.7] - 2026-12-05
+
+### Cambiado
+
+- Selector de categorías de Homecenter (Conexión, caja Homecenter del producto y Categorías equivalentes): ahora es un select con buscador en lugar de un campo con `datalist`. Busca por ID, nombre o ruta, sin importar tildes ni mayúsculas, con varias palabras en cualquier orden. Ordena por relevancia (ID exacto, luego el nombre de la categoría), resalta lo buscado, muestra la ruta, se maneja con el teclado (↑ ↓ Enter Esc) y tiene botón para quitar. Solo guarda IDs del catálogo: si se escribe otra cosa, vuelve a la categoría que había. El catálogo se imprime una sola vez por página.
+
 ## [1.6.6] - 2026-12-05
 
 ### Añadido

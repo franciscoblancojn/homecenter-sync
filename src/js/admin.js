@@ -285,4 +285,269 @@ jQuery(function ($) {
             fallback();
         }
     });
+    // ── Select de categorías con buscador (src/page/category-select.php) ──
+    // Busca por ID, nombre o ruta; sin tildes ni mayúsculas; varias palabras en
+    // cualquier orden. Solo guarda IDs del catálogo (campo oculto .hcs-combo-value).
+    var hcs_cat = null;
+    var HCS_COMBO_MAX = 60;
+
+    function hcsNorm(text) {
+        return String(text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+    }
+
+    function hcsEsc(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function hcsCategories() {
+        if (hcs_cat) {
+            return hcs_cat;
+        }
+        hcs_cat = { list: [], byId: {} };
+        var raw = [];
+        try {
+            raw = JSON.parse($('#hcs-category-data').text() || '[]');
+        } catch (err) {
+            raw = [];
+        }
+        $.each(raw, function (i, row) {
+            var path = String(row[1] || '');
+            var parts = path.split(' > ');
+            var item = {
+                id: String(row[0]),
+                path: path,
+                leaf: parts[parts.length - 1],
+                nPath: hcsNorm(path),
+                nLeaf: hcsNorm(parts[parts.length - 1])
+            };
+            hcs_cat.list.push(item);
+            hcs_cat.byId[item.id] = item;
+        });
+        return hcs_cat;
+    }
+
+    // Puntaje: ID exacto > ID que empieza > nombre de la hoja (exacto, empieza,
+    // contiene) > ruta. Todas las palabras deben aparecer en el ID o la ruta.
+    function hcsSearch(query) {
+        var data = hcsCategories();
+        var q = hcsNorm($.trim(query));
+        if (!q) {
+            return { items: data.list.slice(0, HCS_COMBO_MAX), total: data.list.length, words: [] };
+        }
+        var words = q.split(' ');
+        var found = [];
+        $.each(data.list, function (i, item) {
+            var score = 0;
+            var ok = true;
+            $.each(words, function (j, w) {
+                var inId = item.id.indexOf(w) === 0;
+                var inPath = item.nPath.indexOf(w) !== -1;
+                if (!inId && !inPath) {
+                    ok = false;
+                    return false;
+                }
+                if (item.id === w) {
+                    score += 1000;
+                } else if (inId) {
+                    score += 300;
+                }
+                if (item.nLeaf === w) {
+                    score += 200;
+                } else if (item.nLeaf.indexOf(w) === 0) {
+                    score += 120;
+                } else if (item.nLeaf.indexOf(w) !== -1) {
+                    score += 80;
+                } else if ((' ' + item.nPath).indexOf(' ' + w) !== -1) {
+                    score += 30;
+                } else if (inPath) {
+                    score += 10;
+                }
+            });
+            if (ok) {
+                if (item.nLeaf === q) {
+                    score += 500;
+                }
+                found.push({ item: item, score: score - item.path.length / 1000 });
+            }
+        });
+        found.sort(function (a, b) { return b.score - a.score; });
+        return {
+            items: $.map(found.slice(0, HCS_COMBO_MAX), function (f) { return f.item; }),
+            total: found.length,
+            words: words
+        };
+    }
+
+    // Resalta las palabras buscadas (comparando sin tildes, conservando el texto original).
+    function hcsMark(text, words) {
+        if (!words.length) {
+            return hcsEsc(text);
+        }
+        var norm = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (norm.length !== String(text).length) {
+            return hcsEsc(text); // letras que cambian de largo al normalizar: sin resaltado
+        }
+        var marks = [];
+        var k;
+        for (k = 0; k < norm.length; k++) {
+            marks.push(false);
+        }
+        $.each(words, function (i, w) {
+            var from = 0;
+            var at = norm.indexOf(w, from);
+            while (w && at !== -1) {
+                for (k = at; k < at + w.length; k++) {
+                    marks[k] = true;
+                }
+                from = at + w.length;
+                at = norm.indexOf(w, from);
+            }
+        });
+        // normalize('NFD') + quitar tildes conserva la longitud de cada letra (á → a).
+        var out = '';
+        var open = false;
+        for (k = 0; k < text.length; k++) {
+            if (marks[k] && !open) {
+                out += '<mark>';
+                open = true;
+            } else if (!marks[k] && open) {
+                out += '</mark>';
+                open = false;
+            }
+            out += hcsEsc(text.charAt(k));
+        }
+        return out + (open ? '</mark>' : '');
+    }
+
+    function hcsComboRender($combo, query) {
+        var $list = $combo.find('.hcs-combo-list');
+        var res = hcsSearch(query);
+        var current = $combo.find('.hcs-combo-value').val();
+        var html = '';
+        if (!hcsCategories().list.length) {
+            html = '<li class="hcs-combo-empty">No hay catálogo: descárgalo en Conexión → «Actualizar marcas y categorías».</li>';
+        } else if (!res.items.length) {
+            html = '<li class="hcs-combo-empty">Sin resultados para «' + hcsEsc(query) + '».</li>';
+        } else {
+            $.each(res.items, function (i, item) {
+                var parts = item.path.split(' > ');
+                var parent = parts.slice(0, -1).join(' › ');
+                html += '<li role="option" class="hcs-combo-option' + (item.id === current ? ' is-selected' : '') + '" data-id="' + hcsEsc(item.id) + '">' +
+                    '<span class="hcs-combo-leaf">' + hcsMark(item.leaf, res.words) + '</span>' +
+                    '<span class="hcs-combo-id">' + hcsMark(item.id, res.words) + '</span>' +
+                    (parent ? '<span class="hcs-combo-path">' + hcsMark(parent, res.words) + '</span>' : '') +
+                    '</li>';
+            });
+            if (res.total > res.items.length) {
+                html += '<li class="hcs-combo-more">' + res.items.length + ' de ' + res.total + ' resultados: escribe más para acotar.</li>';
+            }
+        }
+        $list.html(html).prop('hidden', false);
+        $combo.find('.hcs-combo-input').attr('aria-expanded', 'true');
+        $list.find('.hcs-combo-option').first().addClass('is-active');
+    }
+
+    function hcsComboClose($combo) {
+        $combo.find('.hcs-combo-list').prop('hidden', true).empty();
+        $combo.find('.hcs-combo-input').attr('aria-expanded', 'false');
+    }
+
+    function hcsComboLabel(id) {
+        var item = hcsCategories().byId[id];
+        return item ? item.id + ' — ' + item.path : id;
+    }
+
+    function hcsComboSet($combo, id) {
+        $combo.find('.hcs-combo-value').val(id).trigger('change');
+        $combo.find('.hcs-combo-input').val(id ? hcsComboLabel(id) : '');
+        $combo.find('.hcs-combo-clear').prop('hidden', !id);
+        hcsComboClose($combo);
+    }
+
+    // Al salir sin elegir: vacío = sin categoría; un ID exacto del catálogo se acepta;
+    // cualquier otro texto vuelve a la categoría que había.
+    function hcsComboCommit($combo) {
+        var text = $.trim($combo.find('.hcs-combo-input').val());
+        var current = $combo.find('.hcs-combo-value').val();
+        if (!text) {
+            hcsComboSet($combo, '');
+        } else if (hcsCategories().byId[text]) {
+            hcsComboSet($combo, text);
+        } else {
+            $combo.find('.hcs-combo-input').val(current ? hcsComboLabel(current) : '');
+            hcsComboClose($combo);
+        }
+    }
+
+    var hcs_combo_timer = null;
+    $(document).on('focus', '.hcs-combo-input', function () {
+        var $combo = $(this).closest('[data-hcs-combo]');
+        this.select();
+        hcsComboRender($combo, '');
+    });
+    $(document).on('input', '.hcs-combo-input', function () {
+        var $combo = $(this).closest('[data-hcs-combo]');
+        var q = $(this).val();
+        window.clearTimeout(hcs_combo_timer);
+        hcs_combo_timer = window.setTimeout(function () { hcsComboRender($combo, q); }, 60);
+    });
+    $(document).on('keydown', '.hcs-combo-input', function (e) {
+        var $combo = $(this).closest('[data-hcs-combo]');
+        var $list = $combo.find('.hcs-combo-list');
+        var $opts = $list.find('.hcs-combo-option');
+        var $active = $opts.filter('.is-active');
+        var idx = $opts.index($active);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if ($list.prop('hidden')) {
+                hcsComboRender($combo, $(this).val());
+                return;
+            }
+            idx = e.key === 'ArrowDown' ? Math.min($opts.length - 1, idx + 1) : Math.max(0, idx - 1);
+            $opts.removeClass('is-active');
+            var el = $opts.eq(idx).addClass('is-active').get(0);
+            if (el) {
+                el.scrollIntoView({ block: 'nearest' });
+            }
+        } else if (e.key === 'Enter') {
+            if (!$list.prop('hidden')) {
+                e.preventDefault(); // que Enter no envíe el formulario
+                if ($active.length) {
+                    hcsComboSet($combo, String($active.data('id')));
+                } else {
+                    hcsComboCommit($combo);
+                }
+            }
+        } else if (e.key === 'Escape') {
+            if (!$list.prop('hidden')) {
+                e.preventDefault();
+                hcsComboCommit($combo);
+            }
+        } else if (e.key === 'Tab') {
+            hcsComboCommit($combo);
+        }
+    });
+    $(document).on('mousedown', '.hcs-combo-option', function (e) {
+        e.preventDefault(); // evita el blur antes del clic
+        hcsComboSet($(this).closest('[data-hcs-combo]'), String($(this).data('id')));
+    });
+    $(document).on('mousemove', '.hcs-combo-option', function () {
+        $(this).addClass('is-active').siblings().removeClass('is-active');
+    });
+    $(document).on('blur', '.hcs-combo-input', function () {
+        var $combo = $(this).closest('[data-hcs-combo]');
+        window.setTimeout(function () {
+            if (!$combo.find('.hcs-combo-list').prop('hidden')) {
+                hcsComboCommit($combo);
+            }
+        }, 150);
+    });
+    $(document).on('click', '.hcs-combo-clear', function (e) {
+        e.preventDefault();
+        var $combo = $(this).closest('[data-hcs-combo]');
+        hcsComboSet($combo, '');
+        $combo.find('.hcs-combo-input').trigger('focus');
+    });
 });

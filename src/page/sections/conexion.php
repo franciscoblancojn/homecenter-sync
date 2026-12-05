@@ -115,14 +115,9 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label><?= HCS_tip("Primero pulsa «Actualizar marcas y categorías». Luego escribe aquí y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol). Se usa en los productos que no tengan una propia.") ?></th>
+        <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label><?= HCS_tip("Primero pulsa «Actualizar marcas y categorías». Luego busca por nombre, ruta o ID (sin importar tildes; varias palabras en cualquier orden) y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol). Se usa en los productos que no tengan una propia.") ?></th>
         <td>
-            <input type="text" id="hcs-default-category" name="hcs[default_category]" value="<?= esc_attr($config['default_category']) ?>" class="regular-text" list="hcs-default-categories">
-            <datalist id="hcs-default-categories">
-                <?php foreach (HCS_CATALOG::categories() as $category) : ?>
-                    <option value="<?= esc_attr($category['id']) ?>"><?= esc_html($category['path']) ?></option>
-                <?php endforeach; ?>
-            </datalist>
+            <?php HCS_category_select('hcs[default_category]', $config['default_category'], ['id' => 'hcs-default-category', 'class' => 'hcs-combo-regular']); ?>
             <p class="description">ID de categoría hoja por defecto (los productos pueden definir la suya).</p>
         </td>
     </tr>

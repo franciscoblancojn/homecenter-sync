@@ -216,3 +216,92 @@
 	font-size: 16px;
 	vertical-align: text-bottom;
 }
+/* Select de categorías con buscador (src/page/category-select.php). */
+.hcs-combo {
+	position: relative;
+	width: 100%;
+}
+.hcs-combo.hcs-combo-regular {
+	max-width: 25em;
+}
+.hcs-combo-field {
+	position: relative;
+}
+.hcs-combo-input {
+	width: 100%;
+	padding-right: 28px;
+}
+.hcs-combo-clear {
+	position: absolute;
+	top: 50%;
+	right: 4px;
+	transform: translateY(-50%);
+	border: 0;
+	background: transparent;
+	color: #646970;
+	font-size: 18px;
+	line-height: 1;
+	padding: 2px 6px;
+	cursor: pointer;
+}
+.hcs-combo-clear:hover {
+	color: #d63638;
+}
+.hcs-combo-list {
+	position: absolute;
+	z-index: 100000;
+	left: 0;
+	right: 0;
+	top: 100%;
+	min-width: 280px;
+	max-height: 320px;
+	overflow-y: auto;
+	margin: 2px 0 0;
+	padding: 0;
+	list-style: none;
+	background: #fff;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.hcs-combo-option {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0 8px;
+	margin: 0;
+	padding: 6px 10px;
+	cursor: pointer;
+	border-bottom: 1px solid #f0f0f1;
+}
+.hcs-combo-option.is-active {
+	background: #f0f6fc;
+}
+.hcs-combo-option.is-selected .hcs-combo-leaf::before {
+	content: "✓ ";
+	color: #00a32a;
+}
+.hcs-combo-leaf {
+	font-weight: 600;
+}
+.hcs-combo-id {
+	color: #646970;
+	font-family: monospace;
+	font-size: 12px;
+}
+.hcs-combo-path {
+	grid-column: 1 / -1;
+	color: #646970;
+	font-size: 12px;
+}
+.hcs-combo-list mark {
+	background: #fcf0a3;
+	color: inherit;
+	padding: 0;
+}
+.hcs-combo-empty,
+.hcs-combo-more {
+	margin: 0;
+	padding: 8px 10px;
+	color: #646970;
+	font-style: italic;
+}
