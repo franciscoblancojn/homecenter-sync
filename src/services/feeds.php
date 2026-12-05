@@ -15,6 +15,9 @@ class HCS_FEEDS
     const RETRY_META = HCS_META . 'auto_retry';
     // Huella de imágenes con la que ya se reenvió el producto por un rechazo «Images Missing».
     const QC_RETRY_META = HCS_META . 'qc_image_retry';
+    // Reintentos de imágenes que Homecenter no guardó («<huella>:<n>»), máximo IMAGE_RETRIES por huella.
+    const IMAGE_RETRY_META = HCS_META . 'image_retry';
+    const IMAGE_RETRIES = 2;
 
     /**
      * @return array{ok:bool,checked:int,finished:int,message:string}
@@ -191,6 +194,31 @@ class HCS_FEEDS
         if (!$by_sku) {
             return [];
         }
+        // Con varios SKU por feed, a veces Falabella no descarga alguna imagen aunque el
+        // feed termine bien: los que siguen sin MainImage vuelven a la cola de imágenes.
+        $remote = HCS_API::getProducts(array_keys($by_sku));
+        $no_image = [];
+        if ($remote['ok']) {
+            foreach ($by_sku as $sku => $id) {
+                if (isset($remote['products'][$sku]) && '' === trim((string) ($remote['products'][$sku]['MainImage'] ?? ''))) {
+                    $hash = (string) HCS_PRODUCT::meta($id)['images_hash'];
+                    $mark = explode(':', (string) get_post_meta($id, self::IMAGE_RETRY_META, true));
+                    $tries = ($mark[0] ?? '') === $hash ? (int) ($mark[1] ?? 0) : 0;
+                    if ($tries >= self::IMAGE_RETRIES) {
+                        HCS_PRODUCT::patchHcs($id, ['last_error' => 'Homecenter no guardó las imágenes tras ' . $tries . ' reintentos. Revisa que la imagen abra en el navegador y vuelve a publicarlo.']);
+                        continue;
+                    }
+                    update_post_meta($id, self::IMAGE_RETRY_META, $hash . ':' . ($tries + 1));
+                    HCS_PRODUCT::patchHcs($id, ['images_hash' => '']);
+                    $no_image[] = $id;
+                }
+            }
+            if ($no_image) {
+                HCS_QUEUE::addImages($no_image);
+                HCS_LOG_SERVICE::add('reenvio_imagenes_faltantes', ['ids' => $no_image]);
+            }
+        }
+
         $qc = HCS_API::getQcStatus(array_keys($by_sku));
         if (!$qc['ok']) {
             return [];
@@ -198,8 +226,8 @@ class HCS_FEEDS
         $requeue = [];
         foreach ($qc['items'] as $sku => $item) {
             $id = $by_sku[$sku] ?? 0;
-            if (!$id || 'rejected' !== strtolower((string) $item['status']) || false === stripos((string) $item['reason'], 'image')) {
-                continue;
+            if (!$id || in_array($id, $no_image, true) || 'rejected' !== strtolower((string) $item['status']) || false === stripos((string) $item['reason'], 'image')) {
+                continue; // sin imagen todavía: se actualiza cuando termine su reenvío
             }
             $hash = (string) HCS_PRODUCT::meta($id)['images_hash'];
             if ('' === $hash || $hash === (string) get_post_meta($id, self::QC_RETRY_META, true)) {

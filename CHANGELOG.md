@@ -4,6 +4,16 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.8.3] - 2026-12-05
+
+### Corregido
+
+- Imágenes que Homecenter no guardó aunque el feed terminara bien (con varios SKU por feed, a veces Falabella no descarga alguna): al terminar cada feed de imágenes el plugin consulta `GetProducts` y vuelve a encolar las que siguen sin imagen, hasta 2 veces por juego de imágenes; después deja el aviso en el producto. A esas no se les envía la actualización para nueva revisión hasta que llegue su imagen.
+
+### Cambiado
+
+- «Imágenes por feed» viene en 10 en instalaciones nuevas (antes 1): sin bloqueos del sitio, en las pruebas llegaron 9 de cada 10 y la que falta ahora se reenvía sola. El valor guardado no cambia. Tooltip y pestaña Límites actualizados.
+
 ## [1.8.2] - 2026-12-05
 
 ### Corregido

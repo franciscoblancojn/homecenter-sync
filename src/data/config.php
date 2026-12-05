@@ -57,7 +57,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
         // convierta a WebP, que Seller Center descarta sin avisar).
         'image_proxy' => 1,
         'batch_size' => 200,
-        'image_batch' => 1,
+        'image_batch' => 10,
         'min_feed_interval' => 120,
     ];
 
