@@ -13,6 +13,8 @@ fail() { printf '  [FAIL] %s\n' "$*"; FAIL=$((FAIL + 1)); }
 echo "1. Sintaxis PHP"
 while IFS= read -r f; do
     php -l "$f" > /dev/null 2>&1 || fail "php -l: ${f#$DIR/}"
+    # php -l acepta un archivo sin <?php (lo trata como texto) y WordPress lo imprimiría en todas las páginas.
+    [ "$(head -c 5 "$f")" = "<?php" ] || fail "no empieza por <?php: ${f#$DIR/}"
 done < <(find "$DIR" -name '*.php' -not -path "$DIR/libs/*" -not -path "$DIR/.git/*")
 
 echo "2. JavaScript ES5"

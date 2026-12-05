@@ -4,6 +4,13 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.2] - 2026-12-04
+
+### Corregido
+
+- La 1.6.1 mostraba el código de `src/hooks/images.php` como texto en todas las páginas del sitio (faltaba `<?php` al inicio del archivo) y el endpoint de imágenes no funcionaba.
+- El harness (`npm run check`) ahora falla si un archivo PHP no empieza por `<?php`.
+
 ## [1.6.1] - 2026-12-04
 
 ### Corregido

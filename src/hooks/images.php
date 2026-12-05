@@ -1,3 +1,5 @@
+<?php
+
 /**
  * Entrega de imágenes para Seller Center.
  *
