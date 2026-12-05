@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.3] - 2026-12-04
+
+### Corregido
+
+- Imágenes de variaciones: Seller Center no descargaba la foto en las variaciones que la comparten, porque trata igual las URL que solo cambian en la query (`?hcs_image=…`). Ahora cada imagen tiene una ruta propia y única por adjunto, versión del archivo y SKU (`/hcs-image/<ID>-<huella>-<SKU>.jpg`). Si se reemplaza la imagen, la URL cambia. La forma antigua `?hcs_image=` sigue respondiendo.
+
 ## [1.6.2] - 2026-12-04
 
 ### Corregido

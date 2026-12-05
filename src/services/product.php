@@ -714,7 +714,7 @@ class HCS_PRODUCT
             if (!$allowed) {
                 continue;
             }
-            $url = $proxy ? HCS_HOOK_IMAGES::url($attachment_id) : wp_get_attachment_image_url($attachment_id, 'full');
+            $url = $proxy ? HCS_HOOK_IMAGES::url($attachment_id, self::sellerSku($id)) : wp_get_attachment_image_url($attachment_id, 'full');
             if ($url) {
                 $urls[] = $url;
             }

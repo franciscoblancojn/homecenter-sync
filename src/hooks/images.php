@@ -9,7 +9,11 @@
  * «limpio» (JFIF, sin EXIF/XMP, sRGB, 500–2000 px) generado con GD y guardado en
  * uploads/hcs-images/, con «no-transform» para que el CDN no lo toque.
  *
- * URL: https://sitio/?hcs_image=<ID de adjunto>.jpg
+ * URL: https://sitio/hcs-image/<ID>-<huella>-<SKU>.jpg (ruta propia, sin «?»).
+ * Seller Center trata igual las URL que solo cambian en la query (?…): si varias
+ * variaciones comparten la foto, no la vuelve a descargar. Por eso cada imagen,
+ * versión del archivo y SKU tiene su propia ruta. La forma antigua
+ * ?hcs_image=<ID>.jpg sigue respondiendo.
  */
 class HCS_HOOK_IMAGES
 {
@@ -20,9 +24,52 @@ class HCS_HOOK_IMAGES
         add_action('init', [self::class, 'serve'], 0);
     }
 
-    public static function url($attachment_id)
+    const PATH = 'hcs-image';
+
+    /**
+     * URL única por adjunto + versión del archivo + SKU.
+     */
+    public static function url($attachment_id, $sku = '')
     {
-        return add_query_arg(self::PARAM, (int) $attachment_id . '.jpg', home_url('/'));
+        $id = (int) $attachment_id;
+        $slug = $id . '-' . self::fingerprint($id);
+        $sku = trim(preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $sku), '-');
+        if ('' !== $sku) {
+            $slug .= '-' . $sku;
+        }
+
+        return home_url('/' . self::PATH . '/' . $slug . '.jpg');
+    }
+
+    /**
+     * Huella corta del archivo: cambia si se reemplaza la imagen (URL nueva para Seller Center).
+     */
+    public static function fingerprint($id)
+    {
+        $file = (string) get_attached_file($id);
+        $seed = $file && file_exists($file) ? filemtime($file) . '|' . filesize($file) : (string) $id;
+
+        return substr(md5($seed . '|v1'), 0, 6);
+    }
+
+    /**
+     * ID del adjunto pedido: /hcs-image/<ID>-… o ?hcs_image=<ID>.jpg. 0 si la petición no es nuestra.
+     */
+    private static function requestedId()
+    {
+        if (!empty($_GET[self::PARAM])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return absint($_GET[self::PARAM]); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        }
+        $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $home = rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+        if ('' !== $home && 0 === strpos($path, $home)) {
+            $path = substr($path, strlen($home));
+        }
+        if (preg_match('#^/' . self::PATH . '/(\d+)(?:-[A-Za-z0-9_-]*)?\.jpg$#', $path, $m)) {
+            return absint($m[1]);
+        }
+
+        return 0;
     }
 
     /**
@@ -113,10 +160,10 @@ class HCS_HOOK_IMAGES
 
     public static function serve()
     {
-        if (empty($_GET[self::PARAM])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $id = self::requestedId();
+        if (!$id) {
             return;
         }
-        $id = absint($_GET[self::PARAM]); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $mime = $id ? (string) get_post_mime_type($id) : '';
         if (!$id || 'attachment' !== get_post_type($id) || 0 !== strpos($mime, 'image/')) {
             status_header(404);
