@@ -4,6 +4,13 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.1] - 2026-12-04
+
+### Corregido
+
+- Imágenes: el endpoint del plugin ahora entrega un JPG «limpio» generado con GD (cabecera JFIF, sin metadatos EXIF/XMP, fondo blanco en transparencias, orientación aplicada y tamaño entre 500 y 2000 px), guardado en `uploads/hcs-images/`. Seller Center descartaba sin error las imágenes del sitio (sin JFIF, con EXIF/XMP), mientras que una imagen externa estándar sí la guarda: esta versión prueba si la causa es el formato del archivo.
+- El registro de descargas de imágenes anota el tamaño entregado y si fue la versión limpia, una vez por minuto y cliente.
+
 ## [1.6.0] - 2026-12-04
 
 ### Añadido

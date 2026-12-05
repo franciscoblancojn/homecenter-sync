@@ -1,12 +1,11 @@
-<?php
-
 /**
  * Entrega de imágenes para Seller Center.
  *
  * Algunos CDN (p. ej. el de Hostinger) responden un .jpg en formato WebP cuando
- * el cliente acepta WebP. Seller Center solo admite JPG/PNG y descarta la
- * imagen sin reportar error en el feed. Este endpoint entrega el archivo
- * original (o lo convierte a JPG si no es JPG/PNG) con «no-transform».
+ * el cliente acepta WebP, o lo recomprimen. Seller Center solo admite JPG/PNG y
+ * descarta la imagen sin reportar error en el feed. Este endpoint entrega un JPG
+ * «limpio» (JFIF, sin EXIF/XMP, sRGB, 500–2000 px) generado con GD y guardado en
+ * uploads/hcs-images/, con «no-transform» para que el CDN no lo toque.
  *
  * URL: https://sitio/?hcs_image=<ID de adjunto>.jpg
  */
@@ -21,17 +20,14 @@ class HCS_HOOK_IMAGES
 
     public static function url($attachment_id)
     {
-        $mime = (string) get_post_mime_type($attachment_id);
-        $ext = 'image/png' === $mime ? '.png' : '.jpg';
-
-        return add_query_arg(self::PARAM, (int) $attachment_id . $ext, home_url('/'));
+        return add_query_arg(self::PARAM, (int) $attachment_id . '.jpg', home_url('/'));
     }
 
     /**
      * Deja en la pestaña Registro quién descargó la imagen (para saber si Seller
-     * Center la pidió). Una entrada por imagen y cliente cada 10 minutos.
+     * Center la pidió). Una entrada por imagen y cliente cada minuto.
      */
-    private static function logHit($id, $mime)
+    private static function logHit($id, $mime, $bytes, $clean)
     {
         $ua = substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 200);
         $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '')));
@@ -39,15 +35,78 @@ class HCS_HOOK_IMAGES
         if (get_transient($key)) {
             return;
         }
-        set_transient($key, 1, 10 * MINUTE_IN_SECONDS);
+        set_transient($key, 1, MINUTE_IN_SECONDS);
         HCS_LOG_SERVICE::add('imagen_descargada', [
             'id' => (int) $id,
             'mime' => $mime,
+            'bytes' => (int) $bytes,
+            'limpia' => $clean ? 1 : 0,
             'user_agent' => $ua,
             'ip' => $ip,
             'accept' => substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_ACCEPT'] ?? '')), 0, 120),
             'method' => sanitize_key($_SERVER['REQUEST_METHOD'] ?? ''),
         ]);
+    }
+
+    /**
+     * JPG limpio en uploads/hcs-images/<id>-<huella>.jpg (se regenera si cambia el archivo).
+     * GD escribe JFIF y no copia EXIF/XMP. Fondo blanco para transparencias; aplica
+     * la orientación EXIF; reduce a 2000 px y amplía a 500 px (límites de Seller Center).
+     *
+     * @return string Ruta del JPG o '' si GD no está disponible o falla.
+     */
+    public static function clean($id, $source)
+    {
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+            return '';
+        }
+        $uploads = wp_get_upload_dir();
+        $dir = trailingslashit($uploads['basedir']) . 'hcs-images';
+        $target = $dir . '/' . (int) $id . '-' . substr(md5(filemtime($source) . '|' . filesize($source) . '|v1'), 0, 10) . '.jpg';
+        if (is_readable($target)) {
+            return $target;
+        }
+        if (!wp_mkdir_p($dir)) {
+            return '';
+        }
+        $src = @imagecreatefromstring((string) file_get_contents($source)); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        if (!$src) {
+            return '';
+        }
+        if (function_exists('exif_read_data') && 'image/jpeg' === wp_get_image_mime($source)) {
+            $exif = @exif_read_data($source); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            $angle = [3 => 180, 6 => -90, 8 => 90][(int) ($exif['Orientation'] ?? 1)] ?? 0;
+            if ($angle) {
+                $rotated = imagerotate($src, $angle, 0);
+                if ($rotated) {
+                    imagedestroy($src);
+                    $src = $rotated;
+                }
+            }
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $scale = 1;
+        if (max($w, $h) > 2000) {
+            $scale = 2000 / max($w, $h);
+        } elseif (min($w, $h) < 500) {
+            $scale = min(500 / min($w, $h), 2000 / max($w, $h));
+        }
+        $nw = max(1, (int) round($w * $scale));
+        $nh = max(1, (int) round($h * $scale));
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagedestroy($src);
+        imageinterlace($dst, false);
+        // Archivos viejos de este adjunto.
+        foreach ((array) glob($dir . '/' . (int) $id . '-*.jpg') as $old) {
+            @unlink($old); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        }
+        $ok = imagejpeg($dst, $target, 90);
+        imagedestroy($dst);
+
+        return $ok && is_readable($target) ? $target : '';
     }
 
     public static function serve()
@@ -70,25 +129,16 @@ class HCS_HOOK_IMAGES
             exit;
         }
 
-        $temp = '';
-        if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
-            // WebP, GIF…: se convierte a JPG para Seller Center.
-            $editor = wp_get_image_editor($real);
-            if (is_wp_error($editor)) {
-                status_header(415);
-                exit;
-            }
-            $temp = wp_tempnam('hcs-image') . '.jpg';
-            $saved = $editor->save($temp, 'image/jpeg');
-            if (is_wp_error($saved) || empty($saved['path'])) {
-                status_header(415);
-                exit;
-            }
-            $real = $saved['path'];
+        $clean = self::clean($id, $real);
+        if ($clean) {
+            $real = $clean;
             $mime = 'image/jpeg';
+        } elseif (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+            status_header(415);
+            exit;
         }
 
-        self::logHit($id, $mime);
+        self::logHit($id, $mime, filesize($real), (bool) $clean);
         nocache_headers();
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($real));
@@ -97,9 +147,6 @@ class HCS_HOOK_IMAGES
         header('X-LiteSpeed-Cache-Control: no-cache');
         header('X-Content-Type-Options: nosniff');
         readfile($real);
-        if ($temp) {
-            @unlink($real); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-        }
         exit;
     }
 }
