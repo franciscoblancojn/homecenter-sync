@@ -11,6 +11,7 @@ $TAGS = [
     ['key' => 'categorias', 'title' => 'Categorías equivalentes'],
     ['key' => 'feeds', 'title' => 'Feeds'],
     ['key' => 'registro', 'title' => 'Registro'],
+    ['key' => 'revision', 'title' => 'Revisión por token'],
     ['key' => 'limites', 'title' => 'Límites de Homecenter'],
     ['key' => 'tutorial', 'title' => 'Tutorial'],
 ];

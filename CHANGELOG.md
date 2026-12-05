@@ -4,6 +4,16 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.0] - 2026-12-04
+
+### Añadido
+
+- Pestaña **Revisión por token**: genera un token temporal (24 h, 3 o 7 días; solo lectura o lectura y pruebas) para diagnosticar la integración por la API `/wp-json/hcs/v1/review/*` (estado, feeds con lo enviado y recibido, registro, producto con sus imágenes y XML, consulta en Homecenter y, con alcance de pruebas, feeds de imágenes de prueba, consulta de feeds y proceso de la cola). Solo se guarda el hash del token, se muestra una vez y se puede revocar.
+
+### Corregido
+
+- El registro no guardaba nada fuera del admin (frontend, cron, REST): ahora sí, así quedan las descargas de imágenes de Homecenter (`imagen_descargada`) y lo que hace el cron.
+
 ## [1.5.5] - 2026-12-04
 
 ### ✨ Añadido

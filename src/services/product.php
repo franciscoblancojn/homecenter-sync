@@ -663,11 +663,12 @@ class HCS_PRODUCT
     }
 
     /**
-     * Imágenes del producto (máx. 8, JPG/PNG). Para variaciones usa las del padre.
+     * Adjuntos de imagen del producto (destacada + galería). Para variaciones usa
+     * los del padre si la variación no tiene imagen propia, más la galería del padre.
      *
-     * @return string[]
+     * @return int[]
      */
-    public static function imageUrls($id)
+    public static function imageIds($id)
     {
         $product = wc_get_product($id);
         if (!$product) {
@@ -691,6 +692,18 @@ class HCS_PRODUCT
                 }
             }
         }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Imágenes del producto (máx. 8, JPG/PNG). Para variaciones usa las del padre.
+     *
+     * @return string[]
+     */
+    public static function imageUrls($id)
+    {
+        $ids = self::imageIds($id);
 
         $proxy = !empty(self::config()['image_proxy']);
         $urls = [];

@@ -8,11 +8,13 @@ class HCS_API_SETTINGS
     const ACTION = 'hcs_save_settings';
     const NONCE = 'hcs_settings_nonce';
     const ACTION_MAP = 'hcs_save_category_map';
+    const ACTION_REVIEW = 'hcs_review_token';
 
     public static function init()
     {
         add_action('admin_post_' . self::ACTION, [self::class, 'save']);
         add_action('admin_post_' . self::ACTION_MAP, [self::class, 'saveCategoryMap']);
+        add_action('admin_post_' . self::ACTION_REVIEW, [self::class, 'reviewToken']);
         add_action('wp_ajax_hcs_test', [self::class, 'test']);
         add_action('wp_ajax_hcs_catalog', [self::class, 'catalog']);
         add_action('wp_ajax_hcs_poll', [self::class, 'poll']);
@@ -72,6 +74,41 @@ class HCS_API_SETTINGS
         ], 60);
 
         wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => 'categorias'], admin_url('admin.php')));
+        exit;
+    }
+
+    /**
+     * Genera o revoca el token de revisión. El token en claro se muestra una sola vez
+     * (transient por usuario, 10 min) y no se guarda en el log.
+     */
+    public static function reviewToken()
+    {
+        if (!current_user_can(HCS_CAPABILITY)) {
+            wp_die('No tienes permisos para esta acción.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::ACTION_REVIEW);
+
+        $store = new HCS_USE_DATA_REVIEW();
+        if ('revoke' === sanitize_key($_POST['hcs_do'] ?? '')) {
+            $store->revoke();
+            HCS_LOG_SERVICE::add('revision_token_revocado', ['user' => get_current_user_id()]);
+            $message = 'Token de revisión revocado: ya no da acceso.';
+        } else {
+            $scope = sanitize_key($_POST['hcs_scope'] ?? 'read');
+            $hours = (int) ($_POST['hcs_hours'] ?? 24);
+            $token = $store->generate($scope, $hours);
+            $info = $store->info();
+            set_transient('hcs_review_token_' . get_current_user_id(), $token, 10 * MINUTE_IN_SECONDS);
+            HCS_LOG_SERVICE::add('revision_token_generado', [
+                'user' => get_current_user_id(),
+                'scope' => $info['scope'],
+                'expires' => gmdate('c', $info['expires']),
+            ]);
+            $message = 'Token de revisión generado. Cópialo ahora: no se vuelve a mostrar.';
+        }
+        set_transient('hcs_respond', ['status' => 'ok', 'message' => $message], 60);
+
+        wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => 'revision'], admin_url('admin.php')));
         exit;
     }
 
