@@ -29,6 +29,8 @@ class HCS_API_REVIEW
         register_rest_route(self::NS, '/review/image-hits', $read + ['callback' => [self::class, 'imageHits']]);
         register_rest_route(self::NS, '/review/categories', $read + ['callback' => [self::class, 'categories']]);
         register_rest_route(self::NS, '/review/brands', $read + ['callback' => [self::class, 'brands']]);
+        register_rest_route(self::NS, '/review/maps', $read + ['callback' => [self::class, 'maps']]);
+        register_rest_route(self::NS, '/review/maps', $test + ['callback' => [self::class, 'fillMaps']]);
 
         register_rest_route(self::NS, '/review/images', $test + ['callback' => [self::class, 'images']]);
         register_rest_route(self::NS, '/review/poll', $test + ['callback' => [self::class, 'poll']]);
@@ -295,6 +297,113 @@ class HCS_API_REVIEW
         $qc = HCS_API::getQcStatus($skus);
 
         return ['products' => $products, 'qc' => $qc];
+    }
+
+    /**
+     * Equivalencias actuales: cada categoría y marca de WooCommerce con la suya de Homecenter ('' = sin asignar).
+     */
+    public static function maps()
+    {
+        $category_map = (new HCS_USE_DATA_CATEGORY_MAP())->all();
+        $paths = HCS_category_paths();
+        $categories = [];
+        $terms = get_terms(['taxonomy' => 'product_cat', 'hide_empty' => false]);
+        foreach (is_wp_error($terms) ? [] : $terms as $term) {
+            $id = $category_map[(int) $term->term_id] ?? '';
+            $categories[] = [
+                'term_id' => (int) $term->term_id,
+                'name' => $term->name,
+                'parent' => (int) $term->parent,
+                'count' => (int) $term->count,
+                'homecenter' => $id,
+                'homecenter_path' => '' !== $id ? ($paths[$id] ?? null) : '',
+            ];
+        }
+        $brand_map = (new HCS_USE_DATA_BRAND_MAP())->all();
+        $brands = [];
+        $taxonomy = HCS_USE_DATA_BRAND_MAP::taxonomy();
+        $terms = '' !== $taxonomy ? get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]) : [];
+        foreach (is_wp_error($terms) ? [] : $terms as $term) {
+            $brands[] = [
+                'term_id' => (int) $term->term_id,
+                'name' => $term->name,
+                'count' => (int) $term->count,
+                'homecenter' => $brand_map[(int) $term->term_id] ?? '',
+                'same_name' => HCS_CATALOG::brandMatch($term->name),
+            ];
+        }
+        $config = HCS_PRODUCT::config();
+
+        return [
+            'default_category' => (string) $config['default_category'],
+            'default_brand' => (string) $config['default_brand'],
+            'brand_taxonomy' => $taxonomy,
+            'categories' => $categories,
+            'brands' => $brands,
+        ];
+    }
+
+    /**
+     * Asigna equivalencias SOLO donde no hay ninguna (no reemplaza ni borra). Por defecto es
+     * un dry-run: guarda solo con "apply": true. Body JSON:
+     * {"categories":{"<term_id>":"<ID hoja>"},"brands":{"<term_id>":"<marca>"},"apply":false}
+     * Valida que la categoría sea hoja del catálogo y la marca exista (se guarda con el nombre del catálogo).
+     */
+    public static function fillMaps($request)
+    {
+        $params = (array) $request->get_json_params();
+        $apply = !empty($params['apply']);
+        $paths = HCS_category_paths();
+        $out = ['apply' => $apply, 'categories' => ['set' => [], 'kept' => [], 'invalid' => []], 'brands' => ['set' => [], 'kept' => [], 'invalid' => []]];
+
+        $store = new HCS_USE_DATA_CATEGORY_MAP();
+        $map = $store->all();
+        foreach ((array) ($params['categories'] ?? []) as $term_id => $id) {
+            $term_id = absint($term_id);
+            $id = preg_replace('/[^0-9]/', '', (string) $id);
+            $term = $term_id ? get_term($term_id, 'product_cat') : null;
+            if (!$term || is_wp_error($term) || '' === $id || !isset($paths[$id])) {
+                $out['categories']['invalid'][] = ['term_id' => $term_id, 'homecenter' => $id, 'error' => !$term || is_wp_error($term) ? 'categoría de WooCommerce inexistente' : 'no es una categoría hoja del catálogo'];
+                continue;
+            }
+            if (isset($map[$term_id])) {
+                $out['categories']['kept'][] = ['term_id' => $term_id, 'name' => $term->name, 'homecenter' => $map[$term_id]];
+                continue;
+            }
+            $map[$term_id] = $id;
+            $out['categories']['set'][] = ['term_id' => $term_id, 'name' => $term->name, 'homecenter' => $id, 'path' => $paths[$id]];
+        }
+        if ($apply && $out['categories']['set']) {
+            $store->set($map);
+        }
+
+        $store = new HCS_USE_DATA_BRAND_MAP();
+        $map = $store->all();
+        $taxonomy = HCS_USE_DATA_BRAND_MAP::taxonomy();
+        $catalog = (bool) HCS_CATALOG::brands();
+        foreach ((array) ($params['brands'] ?? []) as $term_id => $brand) {
+            $term_id = absint($term_id);
+            $term = $term_id && '' !== $taxonomy ? get_term($term_id, $taxonomy) : null;
+            $match = HCS_CATALOG::brandMatch(sanitize_text_field((string) $brand));
+            if (!$catalog || !$term || is_wp_error($term) || null === $match || '' === $match) {
+                $out['brands']['invalid'][] = ['term_id' => $term_id, 'homecenter' => (string) $brand, 'error' => !$term || is_wp_error($term) ? 'marca de WooCommerce inexistente' : 'no está en el catálogo de Homecenter'];
+                continue;
+            }
+            if (isset($map[$term_id])) {
+                $out['brands']['kept'][] = ['term_id' => $term_id, 'name' => $term->name, 'homecenter' => $map[$term_id]];
+                continue;
+            }
+            $map[$term_id] = $match;
+            $out['brands']['set'][] = ['term_id' => $term_id, 'name' => $term->name, 'homecenter' => $match];
+        }
+        if ($apply && $out['brands']['set']) {
+            $store->set($map);
+        }
+        if ($apply) {
+            HCS_LOG_SERVICE::add('revision_maps', ['categories' => count($out['categories']['set']), 'brands' => count($out['brands']['set'])]);
+        }
+
+        return $out;
     }
 
     // ── Pruebas (envían a Homecenter) ────────────────────────

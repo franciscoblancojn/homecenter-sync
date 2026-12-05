@@ -6,13 +6,13 @@
  *
  * Se guarda solo el hash del token; el token se muestra una vez al generarlo.
  * Alcance «read» = solo lectura; «test» = además puede enviar feeds de prueba,
- * consultar feeds y procesar la cola.
+ * consultar feeds, procesar la cola y llenar equivalencias vacías (POST /review/maps).
  */
 class HCS_USE_DATA_REVIEW extends HCS_USE_DATA_BASE
 {
     protected $KEY = HCS_REVIEW;
 
-    const SCOPES = ['read' => 'Solo lectura', 'test' => 'Lectura y pruebas (envía feeds a Homecenter)'];
+    const SCOPES = ['read' => 'Solo lectura', 'test' => 'Lectura y pruebas (envía feeds a Homecenter y llena equivalencias vacías)'];
     const HOURS = [24 => '24 horas', 72 => '3 días', 168 => '7 días'];
 
     /**

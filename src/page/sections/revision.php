@@ -88,6 +88,8 @@ $review_date = function ($ts) {
         <tr><td><code>GET /image-hits?limit=50</code></td><td>Cada descarga de imágenes del plugin (quién, cuándo, qué URL), incluso las simultáneas.</td></tr>
         <tr><td><code>GET /categories?q=&amp;live=1</code></td><td>Busca categorías: las descargadas (hoja) o, con <code>live=1</code>, el árbol completo de Seller Center en el momento (lectura).</td></tr>
         <tr><td><code>GET /brands?q=&amp;live=1</code></td><td>Busca marcas: las descargadas o, con <code>live=1</code>, GetBrands en el momento con su ID (lectura).</td></tr>
+        <tr><td><code>GET /maps</code></td><td>Categorías y marcas de WooCommerce con su equivalente de Homecenter.</td></tr>
+        <tr><td><code>POST /maps</code></td><td>Pruebas: asigna equivalencias solo donde no hay ninguna <code>{"categories":{"term_id":"ID"},"brands":{"term_id":"Marca"}}</code>. Es un dry-run salvo que se envíe <code>"apply":true</code>; nunca reemplaza ni borra.</td></tr>
         <tr><td><code>GET /remote?skus=A,B</code></td><td>GetProducts + GetQcStatus en Homecenter.</td></tr>
         <tr><td><code>POST /images</code></td><td>Pruebas: feed de imágenes <code>{"ids":[…]}</code> u opcional <code>"urls":[…]</code>.</td></tr>
         <tr><td><code>POST /poll</code> · <code>POST /process</code></td><td>Pruebas: consultar feeds pendientes · procesar la cola.</td></tr>

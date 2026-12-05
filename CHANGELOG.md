@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.8.1] - 2026-12-05
+
+### Agregado
+
+- API de revisión: `GET /review/maps` lista las categorías y marcas de WooCommerce con su equivalente de Homecenter. `POST /review/maps` (alcance de pruebas) asigna equivalencias solo donde no hay ninguna: valida que la categoría sea hoja y que la marca exista en el catálogo, no reemplaza ni borra, y es un dry-run salvo que se envíe `"apply": true`.
+
 ## [1.8.0] - 2026-12-05
 
 ### Corregido
