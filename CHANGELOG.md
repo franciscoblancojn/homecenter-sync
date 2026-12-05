@@ -4,6 +4,11 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.5.5] - 2026-12-04
+
+### ✨ Añadido
+- 🕵️ Registro: cada descarga del enlace de imágenes del plugin (`?hcs_image=`) queda en la pestaña Registro como `imagen_descargada` (ID, User-Agent, IP, Accept), una vez por imagen y cliente cada 10 minutos. Sirve para saber si Seller Center llega a pedir las imágenes.
+
 ## [1.5.4] - 2026-12-04
 
 ### ✨ Añadido

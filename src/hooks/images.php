@@ -27,6 +27,29 @@ class HCS_HOOK_IMAGES
         return add_query_arg(self::PARAM, (int) $attachment_id . $ext, home_url('/'));
     }
 
+    /**
+     * Deja en la pestaña Registro quién descargó la imagen (para saber si Seller
+     * Center la pidió). Una entrada por imagen y cliente cada 10 minutos.
+     */
+    private static function logHit($id, $mime)
+    {
+        $ua = substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 200);
+        $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '')));
+        $key = 'hcs_img_' . md5($id . '|' . $ua . '|' . $ip);
+        if (get_transient($key)) {
+            return;
+        }
+        set_transient($key, 1, 10 * MINUTE_IN_SECONDS);
+        HCS_LOG_SERVICE::add('imagen_descargada', [
+            'id' => (int) $id,
+            'mime' => $mime,
+            'user_agent' => $ua,
+            'ip' => $ip,
+            'accept' => substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_ACCEPT'] ?? '')), 0, 120),
+            'method' => sanitize_key($_SERVER['REQUEST_METHOD'] ?? ''),
+        ]);
+    }
+
     public static function serve()
     {
         if (empty($_GET[self::PARAM])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -65,6 +88,7 @@ class HCS_HOOK_IMAGES
             $mime = 'image/jpeg';
         }
 
+        self::logHit($id, $mime);
         nocache_headers();
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($real));
