@@ -939,6 +939,8 @@ class HCS_PRODUCT
             'hc' => $hc,
             'per_page' => in_array($per_page, self::PER_PAGE, true) ? $per_page : 50,
             'paged' => max(1, absint($source['paged'] ?? 1)),
+            // Lista de SKU cargada por CSV (HCS_SKU_LIST): solo esos productos.
+            'csv' => !empty($source['csv']) && HCS_SKU_LIST::get() ? '1' : '',
         ];
     }
 
@@ -991,6 +993,11 @@ class HCS_PRODUCT
         if ($meta_query) {
             $args['meta_query'] = $meta_query;
         }
+        if (!empty($f['csv'])) {
+            $list = HCS_SKU_LIST::get();
+            $in = $list ? array_map('intval', array_keys($list['parents'])) : [];
+            $args['post__in'] = $in ? $in : [0];
+        }
         if ('' !== $f['s']) {
             $data_store = WC_Data_Store::load('product');
             $ids = $data_store->search_products($f['s'], '', true, true);
@@ -999,7 +1006,8 @@ class HCS_PRODUCT
                 $parent = wp_get_post_parent_id($id);
                 $parents[] = $parent ? $parent : $id;
             }
-            $args['post__in'] = $parents ? array_values(array_unique(array_map('absint', $parents))) : [0];
+            $parents = $parents ? array_values(array_unique(array_map('absint', $parents))) : [0];
+            $args['post__in'] = isset($args['post__in']) ? (array_intersect($args['post__in'], $parents) ?: [0]) : $parents;
         }
 
         return $args;
@@ -1010,9 +1018,10 @@ class HCS_PRODUCT
      */
     public static function page($f)
     {
+        // Con lista CSV se muestran todos en una página (quedan todos marcados).
         $query = new WP_Query(array_merge(self::queryArgs($f), [
-            'posts_per_page' => $f['per_page'],
-            'paged' => $f['paged'],
+            'posts_per_page' => !empty($f['csv']) ? 1000 : $f['per_page'],
+            'paged' => !empty($f['csv']) ? 1 : $f['paged'],
         ]));
         $items = [];
         foreach ($query->posts as $post) {
@@ -1064,10 +1073,13 @@ class HCS_PRODUCT
      */
     public static function idsByFilters($f)
     {
-        return array_map('intval', get_posts(array_merge(self::queryArgs($f), [
+        $ids = array_map('intval', get_posts(array_merge(self::queryArgs($f), [
             'posts_per_page' => -1,
             'fields' => 'ids',
             'no_found_rows' => true,
         ])));
+
+        // Con lista CSV: solo las variaciones del CSV (o el producto completo).
+        return !empty($f['csv']) ? HCS_SKU_LIST::selection($ids) : $ids;
     }
 }

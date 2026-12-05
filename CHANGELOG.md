@@ -4,6 +4,15 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.7.0] - 2026-12-05
+
+### Añadido
+
+- Botón **Cargar por CSV de SKU** en la tabla de productos (pestaña Productos y página Carga Homecenter). Sube un CSV con una lista de SKU: una por línea, o una columna cuyo nombre contenga «sku». Acepta coma, punto y coma o tabulador, y archivos de Excel con BOM. La tabla muestra solo esos productos, todos seleccionados y listos para **Publicar / actualizar**. Un aviso indica cuántos se encontraron y lista los SKU que no existen, con un botón para quitar la lista.
+  - Cada SKU se busca por el SKU de WooCommerce, por el SellerSku propio y por la forma prefijo+ID.
+  - Si el CSV trae SKU de variaciones, se seleccionan solo esas variaciones (la fila indica «Del CSV: N de M variaciones»), y al publicarlas su producto padre queda habilitado. Si trae el SKU del producto padre, se toma completo.
+  - La lista se guarda por usuario durante un día.
+
 ## [1.6.7] - 2026-12-05
 
 ### Cambiado

@@ -23,6 +23,7 @@ $scope_label = isset($scope_label) ? $scope_label : 'Aplicar a todos los resulta
 $build_url = isset($build_url) && is_callable($build_url) ? $build_url : function ($extra) {
     return add_query_arg($extra, admin_url('admin.php'));
 };
+$sku_list = !empty($f['csv']) ? HCS_SKU_LIST::get() : null;
 
 ?>
 <form method="get" action="<?= esc_url(admin_url('admin.php')) ?>" class="hcs-filters">
@@ -49,9 +50,38 @@ $build_url = isset($build_url) && is_callable($build_url) ? $build_url : functio
             <option value="<?= (int) $pp ?>" <?= selected($f['per_page'], $pp, false) ?>><?= (int) $pp ?> por página</option>
         <?php endforeach; ?>
     </select>
+    <?php if ($sku_list) : ?>
+        <input type="hidden" name="csv" value="1">
+    <?php endif; ?>
     <?php submit_button('Filtrar', 'secondary', '', false); ?>
-    <a href="<?= esc_url($build_url(['s' => '', 'type' => '', 'hc' => '', 'paged' => 1])) ?>" class="button">Limpiar</a>
+    <a href="<?= esc_url($build_url(['s' => '', 'type' => '', 'hc' => '', 'csv' => '', 'paged' => 1])) ?>" class="button">Limpiar</a>
+    <button type="button" class="button hcs-sku-csv-open" data-message="<?= esc_attr($message_id) ?>">Cargar por CSV de SKU</button>
+    <input type="file" class="hcs-sku-csv-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+    <?= HCS_tip("Sube un CSV con una lista de SKU (una por línea, o una columna llamada «sku»). La tabla muestra solo esos productos, ya seleccionados, listos para «Publicar / actualizar».\nSe buscan por SKU de WooCommerce, por SellerSku y por la forma prefijo+ID. Si el CSV trae SKU de variaciones, se seleccionan solo esas variaciones.") ?>
 </form>
+
+<?php if ($sku_list) :
+    $sku_vars = 0;
+    foreach ($sku_list['parents'] as $sku_v) {
+        $sku_vars += count($sku_v);
+    }
+    ?>
+    <div class="notice notice-info inline hcs-sku-csv-notice">
+        <p>
+            <strong>Lista CSV<?= '' !== $sku_list['file'] ? ' «' . esc_html($sku_list['file']) . '»' : '' ?>:</strong>
+            <?= count($sku_list['found']) ?> de <?= (int) $sku_list['skus'] ?> SKU encontrados →
+            <?= count($sku_list['parents']) ?> producto(s)<?= $sku_vars ? ' (' . (int) $sku_vars . ' variaciones sueltas)' : '' ?>, todos seleccionados.
+            Revisa y pulsa <strong>Publicar / actualizar</strong>.
+            <a href="<?= esc_url($build_url(['csv' => '', 'paged' => 1])) ?>" class="button button-small hcs-sku-csv-clear">Quitar lista</a>
+        </p>
+        <?php if ($sku_list['not_found']) : ?>
+            <p class="hcs-error">
+                No encontrados (<?= count($sku_list['not_found']) ?>):
+                <code><?= esc_html(implode(', ', array_slice($sku_list['not_found'], 0, 100))) ?></code><?= count($sku_list['not_found']) > 100 ? ' …' : '' ?>
+            </p>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <div class="hcs-bulk-actions">
     <strong>Acciones sobre la selección:</strong>
@@ -84,9 +114,11 @@ $build_url = isset($build_url) && is_callable($build_url) ? $build_url : functio
         <?php if (!$result['items']) : ?>
             <tr><td colspan="8">No hay productos con esos filtros.</td></tr>
         <?php endif; ?>
-        <?php foreach ($result['items'] as $item) : ?>
+        <?php foreach ($result['items'] as $item) :
+            $sku_vars = $sku_list ? ($sku_list['parents'][(int) $item['id']] ?? []) : [];
+            ?>
             <tr data-id="<?= (int) $item['id'] ?>">
-                <th scope="row" class="check-column"><input type="checkbox" class="hcs-check" value="<?= (int) $item['id'] ?>"></th>
+                <th scope="row" class="check-column"><input type="checkbox" class="hcs-check" value="<?= esc_attr($sku_vars ? implode(',', $sku_vars) : (int) $item['id']) ?>" <?= $sku_list ? 'checked' : '' ?>></th>
                 <td>
                     <?php if ($item['image']) : ?>
                         <img src="<?= esc_url($item['image']) ?>" alt="" class="hcs-thumb">
@@ -95,6 +127,9 @@ $build_url = isset($build_url) && is_callable($build_url) ? $build_url : functio
                     <div class="hcs-muted">Woo: <?= esc_html($item['woo_status']) ?></div>
                     <?php if ($item['variations']) : ?>
                         <div class="hcs-muted">Variaciones: <?= (int) $item['published'] ?>/<?= (int) $item['variations'] ?> publicadas</div>
+                    <?php endif; ?>
+                    <?php if ($sku_list && $item['variations']) : ?>
+                        <div class="hcs-sku-csv-tag">Del CSV: <?= $sku_vars ? count($sku_vars) . ' de ' . (int) $item['variations'] . ' variaciones' : 'todas las variaciones' ?></div>
                     <?php endif; ?>
                 </td>
                 <td><?= esc_html($item['type']) ?></td>

@@ -550,4 +550,71 @@ jQuery(function ($) {
         hcsComboSet($combo, '');
         $combo.find('.hcs-combo-input').trigger('focus');
     });
+    // ── Cargar por CSV de SKU (tabla de productos) ──
+    // Lee el archivo en el navegador, el servidor resuelve los SKU (HCS_SKU_LIST)
+    // y la página se recarga con «csv=1»: solo esos productos, ya seleccionados.
+    function hcsUrlWith(params) {
+        var url = new window.URL(window.location.href);
+        $.each(params, function (key, value) {
+            if (value === null) {
+                url.searchParams['delete'](key);
+            } else {
+                url.searchParams.set(key, value);
+            }
+        });
+        return url.toString();
+    }
+
+    $(document).on('click', '.hcs-sku-csv-open', function (e) {
+        e.preventDefault();
+        $(this).siblings('.hcs-sku-csv-file').val('').trigger('click');
+    });
+
+    $(document).on('change', '.hcs-sku-csv-file', function () {
+        var file = this.files && this.files[0];
+        var $msg = $('#' + ($(this).siblings('.hcs-sku-csv-open').data('message') || 'hcs-products-message'));
+        if (!file) {
+            return;
+        }
+        if (file.size > 2097152) {
+            $msg.addClass('is-error').removeClass('is-ok').text('El archivo pesa más de 2 MB.');
+            return;
+        }
+        $msg.removeClass('is-error is-ok').text('Leyendo ' + file.name + '…');
+        var reader = new window.FileReader();
+        reader.onload = function () {
+            $.post(HCS_ADMIN.ajax, {
+                action: 'hcs_sku_list',
+                nonce: HCS_ADMIN.nonce_products,
+                file: file.name,
+                text: String(reader.result || '')
+            }).done(function (res) {
+                if (res && res.success) {
+                    $msg.addClass('is-ok').removeClass('is-error').text(res.data.message + ' Cargando la tabla…');
+                    window.location.href = hcsUrlWith({ csv: '1', paged: null, s: null, hc: null, type: null });
+                } else {
+                    $msg.addClass('is-error').removeClass('is-ok').text(res && res.data ? res.data : HCS_ADMIN.error);
+                }
+            }).fail(function () {
+                $msg.addClass('is-error').removeClass('is-ok').text(HCS_ADMIN.error);
+            });
+        };
+        reader.onerror = function () {
+            $msg.addClass('is-error').removeClass('is-ok').text('No se pudo leer el archivo.');
+        };
+        reader.readAsText(file);
+    });
+
+    $(document).on('click', '.hcs-sku-csv-clear', function (e) {
+        e.preventDefault();
+        var href = $(this).attr('href');
+        $.post(HCS_ADMIN.ajax, { action: 'hcs_sku_list', nonce: HCS_ADMIN.nonce_products, clear: 1 }).always(function () {
+            window.location.href = href;
+        });
+    });
+
+    // Con lista CSV todas las filas vienen marcadas: refleja el «marcar todo».
+    if ($('.hcs-sku-csv-notice').length && $('.hcs-check').length && !$('.hcs-check:not(:checked)').length) {
+        $('#hcs-check-all').prop('checked', true);
+    }
 });

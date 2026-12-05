@@ -12,6 +12,7 @@ class HCS_API_PRODUCTS
     {
         add_action('wp_ajax_hcs_queue', [self::class, 'queue']);
         add_action('wp_ajax_hcs_remote', [self::class, 'remote']);
+        add_action('wp_ajax_hcs_sku_list', [self::class, 'skuList']);
     }
 
     private static function guard()
@@ -27,10 +28,55 @@ class HCS_API_PRODUCTS
      *
      * @return int[]
      */
+    /**
+     * Carga un CSV de SKU (texto del archivo) y deja la selección lista en la tabla.
+     * clear=1 quita la lista.
+     */
+    public static function skuList()
+    {
+        self::guard();
+        if (!empty($_POST['clear'])) {
+            HCS_SKU_LIST::clear();
+            wp_send_json_success(['message' => 'Lista de SKU quitada.']);
+        }
+        $text = (string) wp_unslash($_POST['text'] ?? ''); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- se separa y sanea en parse().
+        if ('' === trim($text)) {
+            wp_send_json_error('El archivo está vacío.');
+        }
+        if (strlen($text) > HCS_SKU_LIST::MAX_BYTES) {
+            wp_send_json_error('El archivo pesa más de 2 MB.');
+        }
+        $skus = array_map('sanitize_text_field', HCS_SKU_LIST::parse($text));
+        $skus = array_values(array_filter($skus, 'strlen'));
+        if (!$skus) {
+            wp_send_json_error('No se encontraron SKU en el archivo.');
+        }
+        $data = HCS_SKU_LIST::load($skus, (string) wp_unslash($_POST['file'] ?? ''));
+        HCS_LOG_SERVICE::add('cargar_csv_sku', [
+            'file' => $data['file'],
+            'skus' => $data['skus'],
+            'encontrados' => count($data['found']),
+            'productos' => count($data['parents']),
+            'no_encontrados' => array_slice($data['not_found'], 0, 50),
+        ]);
+        if (!$data['found']) {
+            wp_send_json_error('Ninguno de los ' . $data['skus'] . ' SKU existe en WooCommerce.');
+        }
+        wp_send_json_success([
+            'message' => count($data['found']) . ' de ' . $data['skus'] . ' SKU encontrados.',
+            'found' => count($data['found']),
+        ]);
+    }
+
     private static function ids()
     {
-        $ids = isset($_POST['ids']) ? (array) wp_unslash($_POST['ids']) : [];
-        $ids = array_values(array_filter(array_map('absint', $ids)));
+        // Un checkbox puede llevar varias variaciones («id,id,id») cuando viene de la lista CSV.
+        $raw = isset($_POST['ids']) ? (array) wp_unslash($_POST['ids']) : [];
+        $ids = [];
+        foreach ($raw as $value) {
+            $ids = array_merge($ids, explode(',', (string) $value));
+        }
+        $ids = array_values(array_unique(array_filter(array_map('absint', $ids))));
         if ($ids) {
             return $ids;
         }
@@ -76,6 +122,10 @@ class HCS_API_PRODUCTS
                 }
                 $patch = ['enabled' => 1, 'status' => 'active'];
                 HCS_PRODUCT::patch($id, $patch);
+                if ($product->is_type('variation')) {
+                    // Variaciones sueltas (lista CSV): el padre también queda habilitado.
+                    HCS_PRODUCT::patch($product->get_parent_id(), $patch);
+                }
                 $count++;
             }
             HCS_QUEUE::add($ids, 'publish');
