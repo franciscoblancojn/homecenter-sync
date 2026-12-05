@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.7.1] - 2026-12-05
+
+### Añadido
+
+- API de revisión: `GET /review/categories?q=…` busca en las categorías descargadas. Con `live=1` consulta `GetCategoryTree` en el momento (lectura, no es un feed) e incluye las categorías intermedias, para ver si una existe pero no es hoja.
+
 ## [1.7.0] - 2026-12-05
 
 ### Añadido

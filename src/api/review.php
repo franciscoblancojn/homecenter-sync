@@ -27,6 +27,7 @@ class HCS_API_REVIEW
         register_rest_route(self::NS, '/review/product/(?P<id>\d+)', $read + ['callback' => [self::class, 'product']]);
         register_rest_route(self::NS, '/review/remote', $read + ['callback' => [self::class, 'remote']]);
         register_rest_route(self::NS, '/review/image-hits', $read + ['callback' => [self::class, 'imageHits']]);
+        register_rest_route(self::NS, '/review/categories', $read + ['callback' => [self::class, 'categories']]);
 
         register_rest_route(self::NS, '/review/images', $test + ['callback' => [self::class, 'images']]);
         register_rest_route(self::NS, '/review/poll', $test + ['callback' => [self::class, 'poll']]);
@@ -159,6 +160,93 @@ class HCS_API_REVIEW
     public static function imageHits($request)
     {
         return HCS_HOOK_IMAGES::hits(max(1, min(500, (int) ($request->get_param('limit') ?: 50))));
+    }
+
+    /**
+     * Busca categorías. Sin live: las hoja descargadas (lo que ofrece el selector).
+     * Con live=1: GetCategoryTree en el momento (lectura, no es un feed), incluidas
+     * las categorías intermedias, para ver si una existe pero no es hoja.
+     * q = palabras (sin tildes, en cualquier orden); limit = máx. resultados.
+     */
+    public static function categories($request)
+    {
+        $q = (string) $request->get_param('q');
+        $limit = max(1, min(2000, (int) ($request->get_param('limit') ?: 100)));
+        $norm = function ($text) {
+            return strtolower(remove_accents((string) $text));
+        };
+        $words = array_filter(explode(' ', preg_replace('/\s+/', ' ', trim($norm($q)))), 'strlen');
+        $match = function ($text) use ($words, $norm) {
+            $text = $norm($text);
+            foreach ($words as $word) {
+                if (false === strpos($text, $word)) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
+
+        if (!$request->get_param('live')) {
+            $all = HCS_CATALOG::categories();
+            $items = array_values(array_filter($all, function ($c) use ($match) {
+                return $match($c['id'] . ' ' . $c['path']);
+            }));
+
+            return [
+                'source' => 'descargadas (solo hoja)',
+                'updated' => HCS_CATALOG::updatedAt(),
+                'total_catalog' => count($all),
+                'total' => count($items),
+                'items' => array_slice($items, 0, $limit),
+            ];
+        }
+
+        $result = HCS_API::request('GetCategoryTree');
+        if (!$result['ok']) {
+            return new WP_Error('hcs_api', $result['error'], ['status' => 502]);
+        }
+        $nodes = [];
+        $walk = function ($node, $parents, $depth) use (&$walk, &$nodes) {
+            if (!is_array($node)) {
+                return;
+            }
+            $name = (string) ($node['Name'] ?? '');
+            $path = array_merge($parents, '' !== $name ? [$name] : []);
+            $children = HCS_API::listOf($node['Children']['Category'] ?? null);
+            $nodes[] = [
+                'id' => (string) ($node['CategoryId'] ?? ''),
+                'path' => implode(' > ', $path),
+                'leaf' => empty($children),
+                'depth' => $depth,
+                'extra' => array_diff_key($node, array_flip(['Name', 'CategoryId', 'Children'])),
+            ];
+            foreach ($children as $child) {
+                $walk($child, $path, $depth + 1);
+            }
+        };
+        foreach (HCS_API::listOf($result['body']['Categories']['Category'] ?? []) as $root) {
+            $walk($root, [], 0);
+        }
+        $items = array_values(array_filter($nodes, function ($n) use ($match) {
+            return $match($n['id'] . ' ' . $n['path']);
+        }));
+        $roots = array_values(array_map(function ($n) {
+            return $n['path'];
+        }, array_filter($nodes, function ($n) {
+            return 0 === $n['depth'];
+        })));
+
+        return [
+            'source' => 'GetCategoryTree en vivo (todas)',
+            'total_nodes' => count($nodes),
+            'total_leaf' => count(array_filter($nodes, function ($n) {
+                return $n['leaf'];
+            })),
+            'roots' => $roots,
+            'total' => count($items),
+            'items' => array_slice($items, 0, $limit),
+        ];
     }
 
     public static function remote($request)
