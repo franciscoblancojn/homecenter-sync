@@ -26,6 +26,7 @@ class HCS_API_REVIEW
         register_rest_route(self::NS, '/review/log', $read + ['callback' => [self::class, 'log']]);
         register_rest_route(self::NS, '/review/product/(?P<id>\d+)', $read + ['callback' => [self::class, 'product']]);
         register_rest_route(self::NS, '/review/remote', $read + ['callback' => [self::class, 'remote']]);
+        register_rest_route(self::NS, '/review/image-hits', $read + ['callback' => [self::class, 'imageHits']]);
 
         register_rest_route(self::NS, '/review/images', $test + ['callback' => [self::class, 'images']]);
         register_rest_route(self::NS, '/review/poll', $test + ['callback' => [self::class, 'poll']]);
@@ -150,6 +151,14 @@ class HCS_API_REVIEW
         }
 
         return ['id' => $id, 'type' => $product->get_type(), 'items' => $items];
+    }
+
+    /**
+     * Todas las descargas de imágenes del plugin (también las simultáneas).
+     */
+    public static function imageHits($request)
+    {
+        return HCS_HOOK_IMAGES::hits(max(1, min(500, (int) ($request->get_param('limit') ?: 50))));
     }
 
     public static function remote($request)

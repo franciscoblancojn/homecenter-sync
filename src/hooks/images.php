@@ -75,6 +75,42 @@ class HCS_HOOK_IMAGES
     }
 
     /**
+     * Archivo con todas las descargas (nombre no adivinable dentro de uploads/hcs-images).
+     */
+    private static function hitsFile()
+    {
+        $uploads = wp_get_upload_dir();
+        $dir = trailingslashit($uploads['basedir']) . 'hcs-images';
+        if (!wp_mkdir_p($dir)) {
+            return '';
+        }
+
+        return $dir . '/hits-' . substr(wp_hash('hcs-image-hits'), 0, 16) . '.log';
+    }
+
+    /**
+     * Últimas descargas, de la más reciente a la más antigua.
+     *
+     * @return array<int,array>
+     */
+    public static function hits($limit = 50)
+    {
+        $file = self::hitsFile();
+        if (!$file || !is_readable($file)) {
+            return [];
+        }
+        $out = [];
+        foreach (array_reverse(array_slice((array) file($file, FILE_IGNORE_NEW_LINES), -max(1, (int) $limit))) as $line) {
+            $row = json_decode((string) $line, true);
+            if (is_array($row)) {
+                $out[] = $row;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Deja en la pestaña Registro quién descargó la imagen (para saber si Seller
      * Center la pidió). Una entrada por imagen y cliente cada minuto.
      */
@@ -82,6 +118,25 @@ class HCS_HOOK_IMAGES
     {
         $ua = substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 200);
         $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '')));
+        $hit = [
+            'time' => current_time('mysql'),
+            'id' => (int) $id,
+            'sku' => (string) $sku,
+            'bytes' => (int) $bytes,
+            'user_agent' => $ua,
+            'ip' => $ip,
+            'uri' => substr(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')), 0, 200),
+        ];
+        // Cada descarga, con bloqueo: si Seller Center pide varias a la vez, la opción
+        // del registro (leer-modificar-guardar) pierde entradas; este archivo no.
+        $file = self::hitsFile();
+        if ($file) {
+            if (file_exists($file) && filesize($file) > 512 * 1024) {
+                $lines = (array) file($file);
+                file_put_contents($file, implode('', array_slice($lines, -1000)), LOCK_EX);
+            }
+            file_put_contents($file, wp_json_encode($hit) . "\n", FILE_APPEND | LOCK_EX);
+        }
         $key = 'hcs_img_' . md5($id . '|' . $sku . '|' . $ua . '|' . $ip);
         if (get_transient($key)) {
             return;

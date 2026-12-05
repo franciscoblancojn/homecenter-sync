@@ -85,6 +85,7 @@ $review_date = function ($ts) {
         <tr><td><code>GET /feeds?limit=10</code></td><td>Últimos feeds con lo enviado y lo recibido.</td></tr>
         <tr><td><code>GET /log?type=&amp;limit=50</code></td><td>Registro del plugin (filtrable por tipo).</td></tr>
         <tr><td><code>GET /product/&lt;id&gt;</code></td><td>Metadatos, SKU, stock, imágenes (tipo y tamaño) y XML que se enviaría.</td></tr>
+        <tr><td><code>GET /image-hits?limit=50</code></td><td>Cada descarga de imágenes del plugin (quién, cuándo, qué URL), incluso las simultáneas.</td></tr>
         <tr><td><code>GET /remote?skus=A,B</code></td><td>GetProducts + GetQcStatus en Homecenter.</td></tr>
         <tr><td><code>POST /images</code></td><td>Pruebas: feed de imágenes <code>{"ids":[…]}</code> u opcional <code>"urls":[…]</code>.</td></tr>
         <tr><td><code>POST /poll</code> · <code>POST /process</code></td><td>Pruebas: consultar feeds pendientes · procesar la cola.</td></tr>

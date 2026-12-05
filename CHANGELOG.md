@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.6] - 2026-12-05
+
+### Añadido
+
+- Registro completo de descargas de imágenes: cada descarga (hora, SKU, IP, user-agent, URL) se agrega con bloqueo a un archivo propio en `uploads/hcs-images/`, con nombre no adivinable, y se consulta con `GET /review/image-hits` de la API de revisión. El registro general pierde entradas cuando llegan varias descargas a la vez.
+
 ## [1.6.5] - 2026-12-04
 
 ### Añadido
