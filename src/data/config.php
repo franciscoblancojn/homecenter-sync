@@ -57,6 +57,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
         // convierta a WebP, que Seller Center descarta sin avisar).
         'image_proxy' => 1,
         'batch_size' => 200,
+        'image_batch' => 1,
         'min_feed_interval' => 120,
     ];
 
@@ -147,6 +148,7 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             'sync_images' => $check('sync_images'),
             'image_proxy' => $check('image_proxy'),
             'batch_size' => min(1000, max(1, absint($input['batch_size'] ?? $d['batch_size']))),
+            'image_batch' => min(1000, max(1, absint($input['image_batch'] ?? $d['image_batch']))),
             'min_feed_interval' => min(3600, max(0, absint($input['min_feed_interval'] ?? $d['min_feed_interval']))),
         ];
     }

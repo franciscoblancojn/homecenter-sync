@@ -4,6 +4,12 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.6.5] - 2026-12-04
+
+### Añadido
+
+- Ajuste **Imágenes por feed** (pestaña Conexión, 1 por defecto): cuántos productos van en cada feed de imágenes. En las pruebas, Seller Center solo guardó las imágenes de los feeds con un solo SKU: con varios SKU el feed termina sin errores pero descarga una imagen o ninguna, y no guarda nada. Documentado en Límites de Homecenter.
+
 ## [1.6.4] - 2026-12-04
 
 ### Corregido

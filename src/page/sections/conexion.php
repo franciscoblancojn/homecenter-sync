@@ -197,9 +197,10 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         </td>
     </tr>
     <tr>
-        <th scope="row">Lotes y límite<?= HCS_tip("Tamaño de lote: productos por envío (200 va bien).\nIntervalo: segundos de espera entre envíos (feeds); Seller Center recomienda 120. No lo bajes o la API rechazará envíos.") ?></th>
+        <th scope="row">Lotes y límite<?= HCS_tip("Tamaño de lote: productos por envío (200 va bien).\nImágenes por feed: productos por feed de imágenes. Déjalo en 1: con varios, Seller Center termina el feed sin errores pero no guarda las imágenes.\nIntervalo: segundos de espera entre envíos (feeds); Seller Center recomienda 120. No lo bajes o la API rechazará envíos.") ?></th>
         <td>
             <label>Tamaño de lote <input type="number" min="1" max="1000" name="hcs[batch_size]" value="<?= esc_attr($config['batch_size']) ?>" class="small-text"></label>
+            <label>Imágenes por feed <input type="number" min="1" max="1000" name="hcs[image_batch]" value="<?= esc_attr($config['image_batch']) ?>" class="small-text"></label>
             <label>Intervalo mínimo entre feeds (s) <input type="number" min="0" max="3600" name="hcs[min_feed_interval]" value="<?= esc_attr($config['min_feed_interval']) ?>" class="small-text"></label>
             <p class="description">Seller Center exige esperar entre feeds; el valor recomendado es 120 segundos.</p>
         </td>

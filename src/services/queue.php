@@ -330,9 +330,11 @@ class HCS_QUEUE
             self::save($queue);
         }
 
-        // 2. Imágenes.
+        // 2. Imágenes. Seller Center solo guardó las imágenes de los feeds de un
+        // SKU: con varios SKU en el mismo feed descarga una o ninguna (ajuste
+        // «Imágenes por feed», 1 por defecto).
         if ($queue['images']) {
-            $ids = array_slice(array_keys($queue['images']), 0, $limit);
+            $ids = array_slice(array_keys($queue['images']), 0, max(1, min($limit, (int) ($config['image_batch'] ?? 1))));
             $batch = HCS_PRODUCT::imagesXml($ids);
             foreach ($ids as $id) {
                 if (empty($batch['ids']) || !in_array((int) $id, $batch['ids'], true)) {
