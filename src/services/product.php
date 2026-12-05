@@ -340,23 +340,62 @@ class HCS_PRODUCT
         return function_exists('mb_strlen') ? mb_strlen($text) : strlen($text);
     }
 
-    private static function brandOf($product, $meta)
+    /**
+     * Marca a enviar. Orden:
+     * 1. la de la caja Homecenter del producto (o de su padre);
+     * 2. la equivalente de su marca de WooCommerce (pestaña Marcas equivalentes);
+     * 3. su marca de WooCommerce, si existe con ese nombre en Homecenter;
+     * 4. la marca por defecto (pestaña Marcas equivalentes).
+     * Seller Center no permite crear marcas por API: si la marca de WooCommerce no
+     * está en su catálogo ni tiene equivalente, «missing» dice cuál falta.
+     *
+     * @return array{brand:?string,source:string,candidate:string,missing:string}
+     */
+    public static function brandFor($product, $meta = null)
     {
-        if ('' !== $meta['brand']) {
-            return $meta['brand'];
-        }
-        foreach (['product_brand', 'pwb-brand', 'yith_product_brand'] as $taxonomy) {
-            if (!taxonomy_exists($taxonomy)) {
-                continue;
-            }
-            $terms = get_the_terms($product->get_id(), $taxonomy);
-            if ($terms && !is_wp_error($terms)) {
-                return $terms[0]->name;
-            }
-        }
+        $product = is_numeric($product) ? wc_get_product($product) : $product;
+        $id = $product ? $product->get_id() : 0;
+        $meta = null === $meta ? self::meta($id) : $meta;
+        $parent_id = $product ? (int) $product->get_parent_id() : 0;
         $config = self::config();
+        $result = function ($brand, $source, $candidate, $missing = '') {
+            return ['brand' => $brand, 'source' => $source, 'candidate' => $candidate, 'missing' => $missing];
+        };
 
-        return $config['default_brand'];
+        // 1. Marca propia del producto o de su padre.
+        $own = trim((string) $meta['brand']);
+        if ('' === $own && $parent_id) {
+            $own = trim((string) get_post_meta($parent_id, HCS_META . 'brand', true));
+        }
+        if ('' !== $own) {
+            return $result(HCS_CATALOG::brandMatch($own), 'product', $own, null === HCS_CATALOG::brandMatch($own) ? $own : '');
+        }
+
+        // 2 y 3. Marca de WooCommerce: equivalente o el mismo nombre.
+        $missing = '';
+        $term = $id ? HCS_USE_DATA_BRAND_MAP::termOf($id) : null;
+        if ($term) {
+            $map = (new HCS_USE_DATA_BRAND_MAP())->all();
+            if (isset($map[(int) $term->term_id])) {
+                $mapped = HCS_CATALOG::brandMatch($map[(int) $term->term_id]);
+                if (null !== $mapped) {
+                    return $result($mapped, 'map', $map[(int) $term->term_id]);
+                }
+            }
+            $same = HCS_CATALOG::brandMatch($term->name);
+            if (null !== $same && '' !== $same) {
+                return $result($same, 'woo', $term->name);
+            }
+            $missing = $term->name;
+        }
+
+        // 4. Marca por defecto.
+        $default = trim((string) $config['default_brand']);
+        if ('' === $default) {
+            return $result(null, 'none', '', $missing);
+        }
+
+        return $result(HCS_CATALOG::brandMatch($default), 'default', $default, $missing);
     }
 
     /**
@@ -412,7 +451,7 @@ class HCS_PRODUCT
      * Categoría de Homecenter de un producto, en este orden:
      * 1. la del producto (caja Homecenter; las variaciones heredan la del padre),
      * 2. la equivalente de su categoría de WooCommerce (pestaña Categorías equivalentes),
-     * 3. la categoría por defecto (pestaña Conexión).
+     * 3. la categoría por defecto (pestaña Categorías equivalentes).
      *
      * @return array{id:string,source:string,term_id:int}
      */
@@ -470,16 +509,15 @@ class HCS_PRODUCT
         if ('' === (string) $category) {
             return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'Falta la categoría de Homecenter (PrimaryCategory): ponla en el producto, en Categorías equivalentes o como categoría por defecto.'];
         }
-        $brand = self::brandOf($product, $meta);
-        if ('' === trim((string) $brand)) {
+        $brand_info = self::brandFor($product, $meta);
+        if ('none' === $brand_info['source']) {
             return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'Falta la marca (Brand).'];
         }
-        // Seller Center rechaza marcas que no estén en su base de datos.
-        $matched = HCS_CATALOG::brandMatch($brand);
-        if (null === $matched) {
-            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'La marca «' . $brand . '» no existe en Homecenter. Elige una marca del catálogo (caja Homecenter del producto o marca por defecto) o solicítala en Seller Center → Mi cuenta → Mi perfil → Marcas.'];
+        // Seller Center rechaza marcas que no estén en su base de datos (y no se pueden crear por API).
+        if (null === $brand_info['brand']) {
+            return ['ok' => false, 'xml' => '', 'sku' => $sku, 'error' => 'La marca «' . $brand_info['candidate'] . '» no existe en Homecenter. Elige una marca del catálogo (caja Homecenter del producto o marca por defecto) o solicítala en Seller Center → Mi cuenta → Mi perfil → Marcas.'];
         }
-        $brand = $matched;
+        $brand = $brand_info['brand'];
 
         $tax = '' !== (string) $meta['tax'] ? $meta['tax'] : $config['default_tax'];
         $condition = '' !== (string) $meta['condition'] ? $meta['condition'] : $config['default_condition'];

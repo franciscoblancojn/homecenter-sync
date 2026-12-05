@@ -115,24 +115,10 @@ El usuario debe tener rol Seller Full Access o Seller API Access.") ?></th>
         </td>
     </tr>
     <tr>
-        <th scope="row"><label for="hcs-default-category">Categoría Homecenter</label><?= HCS_tip("Primero pulsa «Actualizar marcas y categorías». Luego busca por nombre, ruta o ID (sin importar tildes; varias palabras en cualquier orden) y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol). Se usa en los productos que no tengan una propia.") ?></th>
+        <th scope="row">Categoría y marca<?= HCS_tip("La categoría y la marca por defecto, y sus equivalencias con las de WooCommerce, se configuran en sus pestañas.") ?></th>
         <td>
-            <?php HCS_category_select('hcs[default_category]', $config['default_category'], ['id' => 'hcs-default-category', 'class' => 'hcs-combo-regular']); ?>
-            <p class="description">ID de categoría hoja por defecto (los productos pueden definir la suya).</p>
-        </td>
-    </tr>
-    <tr>
-        <th scope="row"><label for="hcs-default-brand">Marca</label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter (escribe y elige de la lista tras actualizar el catálogo). Las marcas de tu cuenta están en Seller Center → Mi cuenta → Mi perfil → pestaña Marcas.") ?></th>
-        <td>
-            <input type="text" id="hcs-default-brand" name="hcs[default_brand]" value="<?= esc_attr($config['default_brand']) ?>" class="regular-text" list="hcs-default-brands">
-            <datalist id="hcs-default-brands">
-                <?php foreach (HCS_CATALOG::brands() as $brand) : ?>
-                    <option value="<?= esc_attr($brand) ?>"></option>
-                <?php endforeach; ?>
-            </datalist>
-            <?php if (null === HCS_CATALOG::brandMatch($config['default_brand'])) : ?>
-                <p class="hcs-error">La marca «<?= esc_html($config['default_brand']) ?>» no está en el catálogo de Homecenter: los productos que la usen no se enviarán. Elige una de la lista.</p>
-            <?php endif; ?>
+            <a href="<?= esc_url(admin_url('admin.php?page=' . HCS_KEY . '&tab=categorias')) ?>">Categorías equivalentes</a> (por defecto: <?= esc_html('' !== (string) $config['default_category'] ? $config['default_category'] : 'sin definir') ?>) ·
+            <a href="<?= esc_url(admin_url('admin.php?page=' . HCS_KEY . '&tab=marcas')) ?>">Marcas equivalentes</a> (por defecto: <?= esc_html($config['default_brand']) ?>)
         </td>
     </tr>
     <tr>

@@ -9,12 +9,14 @@ class HCS_API_SETTINGS
     const NONCE = 'hcs_settings_nonce';
     const ACTION_MAP = 'hcs_save_category_map';
     const ACTION_REVIEW = 'hcs_review_token';
+    const ACTION_BRAND_MAP = 'hcs_save_brand_map';
 
     public static function init()
     {
         add_action('admin_post_' . self::ACTION, [self::class, 'save']);
         add_action('admin_post_' . self::ACTION_MAP, [self::class, 'saveCategoryMap']);
         add_action('admin_post_' . self::ACTION_REVIEW, [self::class, 'reviewToken']);
+        add_action('admin_post_' . self::ACTION_BRAND_MAP, [self::class, 'saveBrandMap']);
         add_action('wp_ajax_hcs_test', [self::class, 'test']);
         add_action('wp_ajax_hcs_catalog', [self::class, 'catalog']);
         add_action('wp_ajax_hcs_poll', [self::class, 'poll']);
@@ -67,13 +69,40 @@ class HCS_API_SETTINGS
         check_admin_referer(self::ACTION_MAP);
 
         $map = (new HCS_USE_DATA_CATEGORY_MAP())->set(wp_unslash($_POST['hcs_map'] ?? []));
-        HCS_LOG_SERVICE::add('guardar_categorias_equivalentes', ['total' => count($map)]);
+        $default = preg_replace('/[^0-9]/', '', (string) wp_unslash($_POST['hcs_default_category'] ?? ''));
+        (new HCS_USE_DATA_CONFIG())->patch(['default_category' => $default]);
+        HCS_LOG_SERVICE::add('guardar_categorias_equivalentes', ['total' => count($map), 'por_defecto' => $default]);
         set_transient('hcs_respond', [
             'status' => 'ok',
-            'message' => 'Categorías equivalentes guardadas: ' . count($map) . '. Se usan en el próximo envío de cada producto.',
+            'message' => 'Categorías guardadas: ' . count($map) . ' equivalente(s) y la categoría por defecto. Se usan en el próximo envío de cada producto.',
         ], 60);
 
         wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => 'categorias'], admin_url('admin.php')));
+        exit;
+    }
+
+    /**
+     * Guarda las marcas equivalentes y la marca por defecto (formulario aparte).
+     */
+    public static function saveBrandMap()
+    {
+        if (!current_user_can(HCS_CAPABILITY)) {
+            wp_die('No tienes permisos para cambiar esta configuración.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::ACTION_BRAND_MAP);
+
+        $map = (new HCS_USE_DATA_BRAND_MAP())->set(wp_unslash($_POST['hcs_brand_map'] ?? []));
+        $default = sanitize_text_field((string) wp_unslash($_POST['hcs_default_brand'] ?? ''));
+        if ('' !== $default) {
+            (new HCS_USE_DATA_CONFIG())->patch(['default_brand' => $default]);
+        }
+        HCS_LOG_SERVICE::add('guardar_marcas_equivalentes', ['total' => count($map), 'por_defecto' => $default]);
+        set_transient('hcs_respond', [
+            'status' => 'ok',
+            'message' => 'Marcas guardadas: ' . count($map) . ' equivalente(s)' . ('' !== $default ? ' y la marca por defecto' : '') . '. Se usan en el próximo envío de cada producto.',
+        ], 60);
+
+        wp_safe_redirect(add_query_arg(['page' => HCS_KEY, 'tab' => 'marcas'], admin_url('admin.php')));
         exit;
     }
 

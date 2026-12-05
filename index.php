@@ -3,7 +3,7 @@
 Plugin Name: Homecenter Sync
 Plugin URI: https://github.com/franciscoblancojn/homecenter-sync
 Description: Publica y sincroniza el catalogo de WooCommerce con el marketplace de Homecenter (Seller Center Falabella/Sodimac): credenciales, seleccion de productos, mapeo de SKU y actualizaciones automaticas.
-Version: 1.7.1
+Version: 1.8.0
 Author: franciscoblancojn
 Author URI: https://franciscoblanco.vercel.app/
 License: GPL2+
@@ -36,6 +36,7 @@ define("HCS_FEEDS", 'HCS_FEEDS');
 define("HCS_BRANDS", 'HCS_BRANDS');
 define("HCS_CATEGORIES", 'HCS_CATEGORIES');
 define("HCS_CATEGORY_MAP", 'HCS_CATEGORY_MAP');
+define("HCS_BRAND_MAP", 'HCS_BRAND_MAP');
 define("HCS_REVIEW", 'HCS_REVIEW');
 define("HCS_LAST_FEED", 'HCS_LAST_FEED_AT');
 define("HCS_CRON_QUEUE", 'hcs_process_queue');

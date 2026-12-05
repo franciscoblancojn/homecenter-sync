@@ -197,10 +197,10 @@ jQuery(function ($) {
         }, '#hcs-feeds-message');
     });
 
-    // Categorías equivalentes: filtro por nombre de la categoría de WooCommerce.
-    $(document).on('input', '#hcs-map-filter', function () {
+    // Categorías / marcas equivalentes: filtro por nombre del término de WooCommerce.
+    $(document).on('input', '#hcs-map-filter, #hcs-brand-filter', function () {
         var q = $.trim($(this).val()).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        $('.hcs-map-table tbody tr[data-name]').each(function () {
+        $(this).closest('form').find('.hcs-map-table tbody tr[data-name]').each(function () {
             $(this).toggle(!q || String($(this).data('name')).indexOf(q) !== -1);
         });
     });
@@ -285,10 +285,10 @@ jQuery(function ($) {
             fallback();
         }
     });
-    // ── Select de categorías con buscador (src/page/category-select.php) ──
+    // ── Select con buscador (src/page/category-select.php): categorías y marcas ──
     // Busca por ID, nombre o ruta; sin tildes ni mayúsculas; varias palabras en
-    // cualquier orden. Solo guarda IDs del catálogo (campo oculto .hcs-combo-value).
-    var hcs_cat = null;
+    // cualquier orden. Solo guarda valores del catálogo (campo oculto .hcs-combo-value).
+    var hcs_cat = {};
     var HCS_COMBO_MAX = 60;
 
     function hcsNorm(text) {
@@ -301,14 +301,19 @@ jQuery(function ($) {
         });
     }
 
-    function hcsCategories() {
-        if (hcs_cat) {
-            return hcs_cat;
+    function hcsSource($combo) {
+        return String($combo.data('source') || 'category');
+    }
+
+    function hcsCategories(source) {
+        source = source || 'category';
+        if (hcs_cat[source]) {
+            return hcs_cat[source];
         }
-        hcs_cat = { list: [], byId: {} };
+        var data = { list: [], byId: {}, byNorm: {} };
         var raw = [];
         try {
-            raw = JSON.parse($('#hcs-category-data').text() || '[]');
+            raw = JSON.parse($('#hcs-combo-data-' + source).text() || '[]');
         } catch (err) {
             raw = [];
         }
@@ -317,21 +322,24 @@ jQuery(function ($) {
             var parts = path.split(' > ');
             var item = {
                 id: String(row[0]),
+                nId: hcsNorm(row[0]),
                 path: path,
                 leaf: parts[parts.length - 1],
                 nPath: hcsNorm(path),
                 nLeaf: hcsNorm(parts[parts.length - 1])
             };
-            hcs_cat.list.push(item);
-            hcs_cat.byId[item.id] = item;
+            data.list.push(item);
+            data.byId[item.id] = item;
+            data.byNorm[item.nId] = item;
         });
-        return hcs_cat;
+        hcs_cat[source] = data;
+        return data;
     }
 
     // Puntaje: ID exacto > ID que empieza > nombre de la hoja (exacto, empieza,
     // contiene) > ruta. Todas las palabras deben aparecer en el ID o la ruta.
-    function hcsSearch(query) {
-        var data = hcsCategories();
+    function hcsSearch(query, source) {
+        var data = hcsCategories(source);
         var q = hcsNorm($.trim(query));
         if (!q) {
             return { items: data.list.slice(0, HCS_COMBO_MAX), total: data.list.length, words: [] };
@@ -342,13 +350,13 @@ jQuery(function ($) {
             var score = 0;
             var ok = true;
             $.each(words, function (j, w) {
-                var inId = item.id.indexOf(w) === 0;
+                var inId = item.nId.indexOf(w) === 0;
                 var inPath = item.nPath.indexOf(w) !== -1;
                 if (!inId && !inPath) {
                     ok = false;
                     return false;
                 }
-                if (item.id === w) {
+                if (item.nId === w) {
                     score += 1000;
                 } else if (inId) {
                     score += 300;
@@ -422,11 +430,12 @@ jQuery(function ($) {
     }
 
     function hcsComboRender($combo, query) {
+        var source = hcsSource($combo);
         var $list = $combo.find('.hcs-combo-list');
-        var res = hcsSearch(query);
+        var res = hcsSearch(query, source);
         var current = $combo.find('.hcs-combo-value').val();
         var html = '';
-        if (!hcsCategories().list.length) {
+        if (!hcsCategories(source).list.length) {
             html = '<li class="hcs-combo-empty">No hay catálogo: descárgalo en Conexión → «Actualizar marcas y categorías».</li>';
         } else if (!res.items.length) {
             html = '<li class="hcs-combo-empty">Sin resultados para «' + hcsEsc(query) + '».</li>';
@@ -436,7 +445,7 @@ jQuery(function ($) {
                 var parent = parts.slice(0, -1).join(' › ');
                 html += '<li role="option" class="hcs-combo-option' + (item.id === current ? ' is-selected' : '') + '" data-id="' + hcsEsc(item.id) + '">' +
                     '<span class="hcs-combo-leaf">' + hcsMark(item.leaf, res.words) + '</span>' +
-                    '<span class="hcs-combo-id">' + hcsMark(item.id, res.words) + '</span>' +
+                    (source === 'category' ? '<span class="hcs-combo-id">' + hcsMark(item.id, res.words) + '</span>' : '') +
                     (parent ? '<span class="hcs-combo-path">' + hcsMark(parent, res.words) + '</span>' : '') +
                     '</li>';
             });
@@ -454,14 +463,17 @@ jQuery(function ($) {
         $combo.find('.hcs-combo-input').attr('aria-expanded', 'false');
     }
 
-    function hcsComboLabel(id) {
-        var item = hcsCategories().byId[id];
+    function hcsComboLabel(id, source) {
+        if (source === 'brand') {
+            return id;
+        }
+        var item = hcsCategories(source).byId[id];
         return item ? item.id + ' — ' + item.path : id;
     }
 
     function hcsComboSet($combo, id) {
         $combo.find('.hcs-combo-value').val(id).trigger('change');
-        $combo.find('.hcs-combo-input').val(id ? hcsComboLabel(id) : '');
+        $combo.find('.hcs-combo-input').val(id ? hcsComboLabel(id, hcsSource($combo)) : '');
         $combo.find('.hcs-combo-clear').prop('hidden', !id);
         hcsComboClose($combo);
     }
@@ -469,14 +481,16 @@ jQuery(function ($) {
     // Al salir sin elegir: vacío = sin categoría; un ID exacto del catálogo se acepta;
     // cualquier otro texto vuelve a la categoría que había.
     function hcsComboCommit($combo) {
+        var source = hcsSource($combo);
         var text = $.trim($combo.find('.hcs-combo-input').val());
         var current = $combo.find('.hcs-combo-value').val();
+        var exact = hcsCategories(source).byNorm[hcsNorm(text)];
         if (!text) {
             hcsComboSet($combo, '');
-        } else if (hcsCategories().byId[text]) {
-            hcsComboSet($combo, text);
+        } else if (exact) {
+            hcsComboSet($combo, exact.id);
         } else {
-            $combo.find('.hcs-combo-input').val(current ? hcsComboLabel(current) : '');
+            $combo.find('.hcs-combo-input').val(current ? hcsComboLabel(current, source) : '');
             hcsComboClose($combo);
         }
     }

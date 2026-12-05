@@ -2,7 +2,7 @@
 
 > Publica y sincroniza el catalogo de WooCommerce con el marketplace de Homecenter (Seller Center Falabella/Sodimac): credenciales, seleccion de productos, mapeo de SKU y actualizaciones automaticas.
 
-**Versión:** 1.7.1 · **WordPress:** 5.8+ · **PHP:** 7.4+ · **WooCommerce:** requerido · **Licencia:** GPLv2+
+**Versión:** 1.8.0 · **WordPress:** 5.8+ · **PHP:** 7.4+ · **WooCommerce:** requerido · **Licencia:** GPLv2+
 
 📋 [Registro de cambios](CHANGELOG.md) · 🤖 [Reglas para IAs](AGENTS.md) · 📦 [Releases](https://github.com/franciscoblancojn/homecenter-sync/releases)
 
@@ -25,7 +25,9 @@ En el menú **Homecenter** del admin:
 
 | Pestaña / página | Ajustes |
 |---|---|
-| Sincronización → Conexión | URL de API, credenciales, operador/país, prueba de conexión, actualización de marcas/categorías, valores por defecto (precio/impuesto, categoría, marca, paquete, stock, SKU) y parámetros de sincronización/cola. |
+| Sincronización → Conexión | URL de API, credenciales, operador/país, prueba de conexión, actualización de marcas/categorías, valores por defecto (precio/impuesto, paquete, stock, SKU) y parámetros de sincronización/cola. |
+| Sincronización → Categorías equivalentes | Categoría por defecto y categoría de Homecenter para cada categoría de WooCommerce. |
+| Sincronización → Marcas equivalentes | Marca por defecto y marca de Homecenter para cada marca de WooCommerce, con la marca que se enviará en cada caso. |
 | Sincronización → Productos | Filtros y listado de productos WooCommerce; acciones masivas para publicar/actualizar, despublicar y consultar estado remoto (selección o todos los resultados del filtro). |
 | Sincronización → Feeds | Historial de feeds enviados, estado (`FeedStatus`), errores y acciones para consultar/procesar. |
 | Sincronización → Registro | Log técnico de operaciones y errores del plugin. |

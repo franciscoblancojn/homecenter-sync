@@ -73,6 +73,16 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
     }
 
     /**
+     * Cambia solo algunos valores (formularios de otras pestañas: categoría y
+     * marca por defecto se guardan en Categorías / Marcas equivalentes).
+     */
+    public function patch($data)
+    {
+        $this->DATA = array_merge($this->get(), (array) $data);
+        $this->save();
+    }
+
+    /**
      * Decimal positivo con punto (la API no acepta coma).
      */
     public static function number($value, $default = 0)
@@ -117,6 +127,9 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             $price_mode = $d['price_mode'];
         }
 
+        // Campos que viven en otras pestañas: si el formulario no los trae, se conserva lo guardado.
+        $current = (new self())->get();
+
         // La API Key nunca se muestra: si el campo llega vacío se conserva la guardada.
         $api_key = trim((string) ($input['api_key'] ?? ''));
         if ('' === $api_key) {
@@ -133,8 +146,8 @@ class HCS_USE_DATA_CONFIG extends HCS_USE_DATA_BASE
             'integration_type' => sanitize_text_field($text('integration_type')),
             'price_mode' => $price_mode,
             'max_discount' => (string) min(99, max(0, self::number($input['max_discount'] ?? $d['max_discount'], (float) $d['max_discount']))),
-            'default_category' => sanitize_text_field($input['default_category'] ?? ''),
-            'default_brand' => sanitize_text_field($text('default_brand')),
+            'default_category' => array_key_exists('default_category', $input) ? preg_replace('/[^0-9]/', '', (string) $input['default_category']) : (string) $current['default_category'],
+            'default_brand' => array_key_exists('default_brand', $input) ? sanitize_text_field($text('default_brand')) : (string) $current['default_brand'],
             'default_condition' => sanitize_text_field($text('default_condition')),
             'default_variation' => sanitize_text_field($text('default_variation')),
             'default_tax' => sanitize_text_field($text('default_tax')),

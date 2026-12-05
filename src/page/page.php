@@ -9,6 +9,7 @@ $TAGS = [
     ['key' => 'conexion', 'title' => 'Conexión'],
     ['key' => 'productos', 'title' => 'Productos'],
     ['key' => 'categorias', 'title' => 'Categorías equivalentes'],
+    ['key' => 'marcas', 'title' => 'Marcas equivalentes'],
     ['key' => 'feeds', 'title' => 'Feeds'],
     ['key' => 'registro', 'title' => 'Registro'],
     ['key' => 'revision', 'title' => 'Revisión por token'],

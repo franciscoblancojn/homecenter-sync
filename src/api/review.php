@@ -28,6 +28,7 @@ class HCS_API_REVIEW
         register_rest_route(self::NS, '/review/remote', $read + ['callback' => [self::class, 'remote']]);
         register_rest_route(self::NS, '/review/image-hits', $read + ['callback' => [self::class, 'imageHits']]);
         register_rest_route(self::NS, '/review/categories', $read + ['callback' => [self::class, 'categories']]);
+        register_rest_route(self::NS, '/review/brands', $read + ['callback' => [self::class, 'brands']]);
 
         register_rest_route(self::NS, '/review/images', $test + ['callback' => [self::class, 'images']]);
         register_rest_route(self::NS, '/review/poll', $test + ['callback' => [self::class, 'poll']]);
@@ -142,6 +143,7 @@ class HCS_API_REVIEW
                 'sku' => HCS_PRODUCT::sellerSku($p),
                 'meta' => HCS_PRODUCT::meta($child),
                 'stock' => HCS_PRODUCT::stockOf($p),
+                'brand' => HCS_PRODUCT::brandFor($p),
                 'image_urls' => HCS_PRODUCT::imageUrls($child),
                 'images' => $images,
                 'needs_images' => HCS_PRODUCT::needsImages($child),
@@ -213,7 +215,8 @@ class HCS_API_REVIEW
             }
             $name = (string) ($node['Name'] ?? '');
             $path = array_merge($parents, '' !== $name ? [$name] : []);
-            $children = HCS_API::listOf($node['Children']['Category'] ?? null);
+            // Una hoja trae Children vacío (""), que listOf convierte en [""]: solo cuentan los nodos.
+            $children = array_values(array_filter(HCS_API::listOf($node['Children']['Category'] ?? null), 'is_array'));
             $nodes[] = [
                 'id' => (string) ($node['CategoryId'] ?? ''),
                 'path' => implode(' > ', $path),
@@ -247,6 +250,39 @@ class HCS_API_REVIEW
             'total' => count($items),
             'items' => array_slice($items, 0, $limit),
         ];
+    }
+
+    /**
+     * Busca marcas. Sin live: las descargadas (nombres). Con live=1: GetBrands en el
+     * momento (lectura) con su ID. q = texto (sin tildes) o un ID exacto.
+     */
+    public static function brands($request)
+    {
+        $q = strtolower(remove_accents(trim((string) $request->get_param('q'))));
+        $limit = max(1, min(2000, (int) ($request->get_param('limit') ?: 100)));
+        $match = function ($name, $id = '') use ($q) {
+            return '' === $q || (string) $id === $q || false !== strpos(strtolower(remove_accents((string) $name)), $q);
+        };
+        if (!$request->get_param('live')) {
+            $items = array_values(array_filter(HCS_CATALOG::brands(), function ($name) use ($match) {
+                return $match($name);
+            }));
+
+            return ['source' => 'descargadas', 'total_catalog' => count(HCS_CATALOG::brands()), 'total' => count($items), 'items' => array_slice($items, 0, $limit)];
+        }
+        $result = HCS_API::request('GetBrands');
+        if (!$result['ok']) {
+            return new WP_Error('hcs_api', $result['error'], ['status' => 502]);
+        }
+        $items = [];
+        $all = HCS_API::listOf($result['body']['Brands']['Brand'] ?? []);
+        foreach ($all as $brand) {
+            if (is_array($brand) && $match($brand['Name'] ?? '', $brand['BrandId'] ?? '')) {
+                $items[] = $brand;
+            }
+        }
+
+        return ['source' => 'GetBrands en vivo', 'total_catalog' => count($all), 'total' => count($items), 'items' => array_slice($items, 0, $limit)];
     }
 
     public static function remote($request)

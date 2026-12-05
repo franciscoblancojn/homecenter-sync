@@ -4,6 +4,24 @@ Todos los cambios importantes del plugin Homecenter Sync. Formato basado en [Kee
 
 > ✍️ Antes de publicar, agrega arriba una sección `## [Sin publicar]` con los cambios. `npm run push-v -- patch|minor|major` la renombra a `## [X.Y.Z] - fecha`, y no publica si esa sección no existe.
 
+## [1.8.0] - 2026-12-05
+
+### Corregido
+
+- Marca: las variaciones se enviaban con la marca por defecto (GENERICO) aunque el producto tuviera marca en WooCommerce (caja «Marcas»), porque la marca se buscaba en la variación y está asignada al producto padre. Ahora se toma del padre, y se envía también al actualizar.
+- API de revisión, `GET /review/categories?live=1`: contaba 0 categorías hoja, porque una hoja trae `Children` vacío y se tomaba como un hijo. La búsqueda no estaba afectada.
+
+### Agregado
+
+- Pestaña **Marcas equivalentes**: a cada marca de WooCommerce se le asigna una marca del catálogo de Homecenter (select con buscador). Muestra qué marca se enviará en cada caso (equivalente, mismo nombre o por defecto) y avisa cuáles no existen en Homecenter. Orden al enviar: marca del producto → equivalente → marca de WooCommerce con el mismo nombre → marca por defecto.
+
+### Cambiado
+
+- La categoría por defecto pasa a la pestaña **Categorías equivalentes** y la marca por defecto a **Marcas equivalentes** (antes estaban en Conexión, que ahora enlaza a esas pestañas). Guardar una pestaña ya no borra los valores de la otra.
+- La marca de la caja Homecenter del producto es un select con buscador del catálogo, como la categoría.
+- Si la marca de WooCommerce no existe en el catálogo de Homecenter, en lugar de un error se envía la marca por defecto, y la caja Homecenter del producto avisa cuál marca hay que solicitar en Seller Center (no se pueden crear por API). La caja muestra siempre qué marca se envía y de dónde sale.
+- API de revisión: `GET /review/brands?q=…` busca en las marcas descargadas. Con `live=1` consulta `GetBrands` en el momento, con el ID de cada marca. `GET /review/product/<id>` incluye la marca que se enviaría.
+
 ## [1.7.1] - 2026-12-05
 
 ### Añadido

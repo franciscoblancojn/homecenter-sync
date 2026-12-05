@@ -34,7 +34,7 @@ $hc_label = function ($id) use ($hc_paths) {
 <ol class="hcs-muted">
     <li>la del <strong>producto</strong> (caja Homecenter del producto; las variaciones usan la del producto padre);</li>
     <li>la <strong>equivalente</strong> de su categoría de WooCommerce (esta pestaña). Si el producto tiene varias, gana la más específica; si su categoría no tiene equivalente, se usa la de la categoría madre más cercana;</li>
-    <li>la <strong>categoría por defecto</strong> de la pestaña Conexión<?= '' !== (string) $config['default_category'] ? ' (' . esc_html($hc_label((string) $config['default_category'])) . ')' : '' ?>.</li>
+    <li>la <strong>categoría por defecto</strong> (abajo).</li>
 </ol>
 
 <?php if (!$hc_paths) : ?>
@@ -44,6 +44,20 @@ $hc_label = function ($id) use ($hc_paths) {
 <form method="post" action="<?= esc_url(admin_url('admin-post.php')) ?>" class="hcs-form">
     <input type="hidden" name="action" value="<?= esc_attr(HCS_API_SETTINGS::ACTION_MAP) ?>">
     <?php wp_nonce_field(HCS_API_SETTINGS::ACTION_MAP); ?>
+
+    <table class="form-table">
+        <tr>
+            <th scope="row"><label for="hcs-default-category">Categoría por defecto</label><?= HCS_tip("Se usa en los productos que no tienen categoría propia ni equivalente.\nBusca por nombre, ruta o ID (sin importar tildes; varias palabras en cualquier orden) y elige de la lista: se guarda el ID de una categoría hoja (la última del árbol).") ?></th>
+            <td>
+                <?php HCS_category_select('hcs_default_category', $config['default_category'], ['id' => 'hcs-default-category', 'class' => 'hcs-combo-regular']); ?>
+                <?php if ('' === (string) $config['default_category']) : ?>
+                    <p class="hcs-error">Sin categoría por defecto: los productos sin categoría propia ni equivalente no se podrán enviar.</p>
+                <?php endif; ?>
+            </td>
+        </tr>
+    </table>
+
+    <h3>Categorías de WooCommerce</h3>
 
     <p>
         <input type="search" id="hcs-map-filter" class="regular-text" placeholder="Filtrar categorías de WooCommerce…">

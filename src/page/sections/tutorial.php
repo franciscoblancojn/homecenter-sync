@@ -72,7 +72,7 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
             <li><strong>Precios</strong>: revisa en WooCommerce → Ajustes → Impuestos si los precios se ingresan con o sin IVA. Homecenter espera el precio final al público.</li>
             <li><strong>Descuento máximo %</strong>: tope del descuento de la oferta que se envía (15% por defecto). Si la oferta de la tienda es más baja, se envía precio normal − ese %.</li>
             <li><strong>Categoría Homecenter</strong>: escribe y elige de la lista (después del paso 7). Debe ser una categoría hoja (la última del árbol). Es la de último recurso: antes se usa la del producto y la de la pestaña <strong>Categorías equivalentes</strong>, donde cada categoría de WooCommerce se asocia a una de Homecenter.</li>
-            <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Las marcas de la cuenta se ven en Seller Center → ☰ → Mi cuenta → Mi perfil → pestaña <strong>Marcas</strong>; si falta una, solicítala allí o a soporte.</li>
+            <li><strong>Marca</strong>: debe existir en el catálogo de Homecenter. Las marcas de la cuenta se ven en Seller Center → ☰ → Mi cuenta → Mi perfil → pestaña <strong>Marcas</strong>; si falta una, solicítala allí o a soporte. Se elige en la pestaña <strong>Marcas equivalentes</strong> (marca por defecto y equivalencias con las marcas de WooCommerce).</li>
             <li><strong>Condición</strong>: normalmente «Nuevo».</li>
             <li><strong>Variación (productos simples)</strong>: valor que Falabella exige en el campo «Variation» para productos sin tallas ni colores. Por defecto «Única».</li>
             <li><strong>IVA %</strong>: tarifa del producto (en Colombia la general es 19; confirmar con el contador si hay productos con 5 o 0).</li>
@@ -80,7 +80,7 @@ $settings_url = admin_url('admin.php?page=' . HCS_KEY . '&tab=conexion');
             <li><strong>Stock por defecto</strong>: solo para productos que no gestionan inventario en WooCommerce.</li>
             <li><strong>Prefijo SellerSku</strong>: para generar el código de productos sin SKU. No cambiar el SellerSku de un producto ya publicado.</li>
         </ul>
-        <p class="hcs-where">Dónde va: pestaña <strong>Conexión</strong> → sección <strong>Valores por defecto</strong>.</p>
+        <p class="hcs-where">Dónde va: pestaña <strong>Conexión</strong> → sección <strong>Valores por defecto</strong>; la categoría por defecto en <strong>Categorías equivalentes</strong> y la marca por defecto en <strong>Marcas equivalentes</strong>.</p>
 
         <h3>Paso 9. Datos de cada producto (opcional)</h3>
         <p>En la edición de cada producto de WooCommerce, la caja <strong>Homecenter</strong> (columna derecha) permite marcar «Publicar en Homecenter» y definir SellerSku, categoría, marca, EAN/UPC (código de barras del empaque), IVA, condición y los <strong>atributos obligatorios</strong> de la categoría (una línea por atributo: <code>Nombre=Valor</code>). Si un envío falla, el error de Homecenter aparece en esa misma caja y en la pestaña Feeds.</p>

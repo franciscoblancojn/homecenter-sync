@@ -88,7 +88,6 @@ class HCS_HOOK_METABOX
         $summary = HCS_PRODUCT::summary($post->ID);
         $config = HCS_PRODUCT::config();
         $configured = HCS_USE_DATA_CONFIG::configured($config);
-        $brands = HCS_CATALOG::brands();
         $seller_sku = HCS_PRODUCT::sellerSku($product);
         wp_nonce_field(self::NONCE, self::NONCE);
         ?>
@@ -134,13 +133,14 @@ class HCS_HOOK_METABOX
             </p>
 
             <p>
-                <label for="hcs-brand"><strong>Marca</strong></label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter. Vacío = marca por defecto.") ?>
-                <input type="text" class="widefat" id="hcs-brand" name="hcs[brand]" value="<?= esc_attr($meta['brand']) ?>" list="hcs-brands" placeholder="<?= esc_attr($config['default_brand']) ?>">
-                <datalist id="hcs-brands">
-                    <?php foreach ($brands as $brand) : ?>
-                        <option value="<?= esc_attr($brand) ?>"></option>
-                    <?php endforeach; ?>
-                </datalist>
+                <label for="hcs-brand"><strong>Marca</strong></label><?= HCS_tip("Debe existir en el catálogo de marcas de Homecenter (no se pueden crear por API).\nVacío = la equivalente de su marca de WooCommerce (pestaña Marcas equivalentes), la misma marca si existe en Homecenter o, si no, la marca por defecto.") ?>
+                <?php HCS_brand_select('hcs[brand]', $meta['brand'], ['id' => 'hcs-brand', 'placeholder' => 'Vacío = equivalente, marca de WooCommerce o por defecto']); ?>
+                <?php $brand_info = HCS_PRODUCT::brandFor($product, $meta); ?>
+                <?php if ($brand_info['missing'] && $brand_info['brand']) : ?>
+                    <span class="hcs-error">La marca de WooCommerce «<?= esc_html($brand_info['missing']) ?>» no existe en Homecenter (no se puede crear por API): se envía «<?= esc_html($brand_info['brand']) ?>». Asígnale una equivalente en la pestaña Marcas equivalentes o solicítala en Seller Center → Mi cuenta → Mi perfil → Marcas.</span>
+                <?php elseif ($brand_info['brand']) : ?>
+                    <span class="hcs-muted">Se envía: <strong><?= esc_html($brand_info['brand']) ?></strong> (<?= esc_html(['product' => 'de este producto', 'map' => 'marca equivalente', 'woo' => 'marca de WooCommerce', 'default' => 'marca por defecto'][$brand_info['source']] ?? $brand_info['source']) ?>).</span>
+                <?php endif; ?>
             </p>
 
             <p>

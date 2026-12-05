@@ -87,6 +87,7 @@ $review_date = function ($ts) {
         <tr><td><code>GET /product/&lt;id&gt;</code></td><td>Metadatos, SKU, stock, imágenes (tipo y tamaño) y XML que se enviaría.</td></tr>
         <tr><td><code>GET /image-hits?limit=50</code></td><td>Cada descarga de imágenes del plugin (quién, cuándo, qué URL), incluso las simultáneas.</td></tr>
         <tr><td><code>GET /categories?q=&amp;live=1</code></td><td>Busca categorías: las descargadas (hoja) o, con <code>live=1</code>, el árbol completo de Seller Center en el momento (lectura).</td></tr>
+        <tr><td><code>GET /brands?q=&amp;live=1</code></td><td>Busca marcas: las descargadas o, con <code>live=1</code>, GetBrands en el momento con su ID (lectura).</td></tr>
         <tr><td><code>GET /remote?skus=A,B</code></td><td>GetProducts + GetQcStatus en Homecenter.</td></tr>
         <tr><td><code>POST /images</code></td><td>Pruebas: feed de imágenes <code>{"ids":[…]}</code> u opcional <code>"urls":[…]</code>.</td></tr>
         <tr><td><code>POST /poll</code> · <code>POST /process</code></td><td>Pruebas: consultar feeds pendientes · procesar la cola.</td></tr>
